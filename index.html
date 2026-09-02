@@ -54,6 +54,18 @@
   .pill-group{display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; max-width:150px;}
   .bib-card .row2{margin-top:10px; padding-top:10px; border-top:1px dashed var(--mist); display:flex; justify-content:flex-start; flex-wrap:wrap; gap:6px; align-items:center; font-size:12.5px; color:#8a8680;}
   .participants-badge{font-family:'Roboto Mono',monospace; color:var(--clay); font-weight:600;}
+  .apply-period-row{margin-top:8px; font-size:12px; color:var(--ink); display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .apply-period-row.apply-period-multi{flex-direction:column; align-items:flex-start; gap:5px;}
+  .apply-period-item-row{display:flex; align-items:center; gap:7px;}
+  .apply-period-item{white-space:nowrap; font-weight:600;}
+  .apply-status-tag{flex-shrink:0; font-family:'Roboto Mono',monospace; font-weight:700; font-size:11px; padding:3px 9px; border-radius:20px;}
+  .apply-status-tag.open{background:#E9F3EC; color:var(--green);}
+  .apply-status-tag.closed{background:#FBE7E3; color:var(--clay);}
+  .apply-status-tag.upcoming{background:#FFF1DC; color:#B5720B;}
+  .apply-status-tag.unknown{background:var(--mist); color:#8a8680;}
+  .apply-status-row{display:flex; align-items:center; gap:8px; padding:6px 0; font-size:13.5px; border-bottom:1px solid var(--mist);}
+  .apply-status-row:last-child{border-bottom:none;}
+  .apply-status-note{color:#8a8680; font-size:12px;}
   .event-participant-list{margin-top:8px; padding-top:8px; border-top:1px dashed var(--mist);}
   .event-participant-row{display:flex; gap:8px; padding:3px 0; font-size:12px; line-height:1.5;}
   .event-participant-label{flex-shrink:0; width:42px; font-family:'Roboto Mono',monospace; font-weight:700; color:var(--clay);}
@@ -161,6 +173,11 @@
       <div id="raceMemoView" class="memo-view"></div>
     </div>
 
+    <div class="field">
+      <label>종목별 신청현황</label>
+      <div id="applyStatusEditor"></div>
+    </div>
+
     <h2 style="margin-top:22px; font-size:19px;">참가자</h2>
     <div class="event-filter" id="raceEventFilter"></div>
     <div id="raceParticipantList"></div>
@@ -205,6 +222,84 @@ function ddayLabel_(d){
   if(diff===null) return '';
   if(diff===0) return 'D-DAY';
   return diff>0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+}
+function fmtShortDate_(d){
+  const dt = new Date(d);
+  if(isNaN(dt)) return '';
+  return `${dt.getMonth()+1}/${dt.getDate()}`;
+}
+function formatOneSchedule_(s, status, applyType){
+  if(!s) return '';
+  const parts = [];
+  if(applyType) parts.push(applyType);
+  if(status==='신청예정' && s.start){
+    parts.push(`${fmtShortDate_(s.start)}${s.startTime?` ${s.startTime}`:''} 시작`);
+    parts.push(ddayLabel_(s.start));
+  }else if(s.end){
+    const startStr = s.start ? `${fmtShortDate_(s.start)}${s.startTime?` ${s.startTime}`:''} ~ ` : '';
+    parts.push(`${startStr}${fmtShortDate_(s.end)}${s.endTime?` ${s.endTime}`:''} 마감`);
+    parts.push(ddayLabel_(s.end));
+  }else if(s.start){
+    parts.push(`${fmtShortDate_(s.start)}${s.startTime?` ${s.startTime}`:''} 시작`);
+  }else{
+    return '';
+  }
+  return parts.join(' · ');
+}
+function combineDateTime_(dateStr, timeStr, endOfDay){
+  if(!dateStr) return null;
+  const t = timeStr || (endOfDay ? '23:59' : '00:00');
+  const dt = new Date(`${dateStr}T${t}:00`);
+  return isNaN(dt) ? null : dt;
+}
+function computeApplyStatus_(s){
+  if(!s) return null;
+  if(s.status) return s.status; // 관리자가 직접 지정했거나 AI 조회로 채운 값이 있으면 그걸 우선 사용
+  if(!s.start && !s.end) return null;
+  const now = new Date();
+  const startDt = combineDateTime_(s.start, s.startTime, false);
+  const endDt = combineDateTime_(s.end, s.endTime, true);
+  if(startDt && now < startDt) return '신청예정';
+  if(endDt && now > endDt) return '마감';
+  return '신청중';
+}
+function statusTagClass_(status){
+  if(status==='신청중') return 'open';
+  if(status==='마감') return 'closed';
+  if(status==='신청예정') return 'upcoming';
+  return 'unknown';
+}
+function statusTagHtml_(status){
+  return status ? `<span class="apply-status-tag ${statusTagClass_(status)}">${escapeHtml(status)}</span>` : '';
+}
+function renderApplyPeriodHtml_(race, eventsForRace){
+  const sched = (race.eventSchedules && typeof race.eventSchedules==='object') ? race.eventSchedules : {};
+  const applyType = race.applyType || '';
+  const withData = eventsForRace.filter(ev=>sched[ev] && (sched[ev].start||sched[ev].end));
+  if(!withData.length) return '';
+
+  const openData = withData.filter(ev=>computeApplyStatus_(sched[ev])!=='마감');
+  if(!openData.length) return '';
+
+  const first = sched[openData[0]];
+  const allSame = openData.every(ev=>{
+    const s = sched[ev];
+    return s.start===first.start && s.startTime===first.startTime && s.end===first.end && s.endTime===first.endTime;
+  });
+  if(allSame){
+    const status = computeApplyStatus_(first);
+    const text = formatOneSchedule_(first, status, applyType);
+    if(!text && !status) return '';
+    return `<div class="apply-period-row">${statusTagHtml_(status)}${text?`<span>${escapeHtml(text)}</span>`:''}</div>`;
+  }
+  const items = openData.map(ev=>{
+    const s = sched[ev];
+    const status = computeApplyStatus_(s);
+    const text = formatOneSchedule_(s, status, applyType);
+    if(!text && !status) return '';
+    return `<div class="apply-period-item-row">${statusTagHtml_(status)}<span class="apply-period-item">${escapeHtml(eventLabel_(ev))}</span>${text?`<span>${escapeHtml(text)}</span>`:''}</div>`;
+  }).filter(Boolean);
+  return items.length ? `<div class="apply-period-row apply-period-multi">${items.join('')}</div>` : '';
 }
 function eventLabel_(ev){
   if(!ev) return '기타';
@@ -319,12 +414,15 @@ function renderRacesList(){
 
     const dday = ddayLabel_(r.raceDate);
     const isNext = r.id === nextRaceId;
+    const raceOwnEvents = r.events ? r.events.split(',').map(s=>s.trim()).filter(Boolean) : eventsForRace;
+    const applyPeriodHtml = renderApplyPeriodHtml_(r, raceOwnEvents);
     return `<div class="bib-card${isNext?' next-highlight':''}" data-race="${r.id}">
       ${isNext?'<div class="next-tag">🔥 다음 대회</div>':''}
       <div class="row1">
         <div><div class="rname">${r.raceName}${dday?`<span class="dday-badge">${dday}</span>`:''}</div><div class="rdate mono">${fmtDate(r.raceDate)}${r.time?' '+r.time:''} · ${r.place||'장소 미정'}</div></div>
         <div class="pill-group">${pillsHtml}</div>
       </div>
+      ${applyPeriodHtml}
       <div class="row2"><span class="participants-badge">참가 ${count}명</span></div>
       ${byEventHtml ? `<div class="event-participant-list">${byEventHtml}</div>` : ''}
     </div>`;
@@ -333,6 +431,35 @@ function renderRacesList(){
   container.querySelectorAll('.bib-card').forEach(card=>{
     card.addEventListener('click', ()=> openRaceModal(card.dataset.race));
   });
+}
+
+function getEventOptionsForRace_(race){
+  if(race.events){
+    const arr = race.events.split(',').map(s=>s.trim()).filter(Boolean);
+    if(arr.length) return arr;
+  }
+  const fromEntries = [...new Set(state.entries.filter(e=>e.raceId===race.id).map(e=>e.event).filter(Boolean))];
+  if(fromEntries.length) return sortEvents_(fromEntries);
+  return ['10K','HALF','FULL'];
+}
+
+function renderApplyStatusEditor_(race){
+  const sched = (race.eventSchedules && typeof race.eventSchedules==='object') ? race.eventSchedules : {};
+  const applyType = race.applyType || '';
+  const events = getEventOptionsForRace_(race);
+  const el = document.getElementById('applyStatusEditor');
+  const rows = events.map(ev=>{
+    const s = sched[ev] || {};
+    const status = computeApplyStatus_(s);
+    const text = formatOneSchedule_(s, status, applyType);
+    if(!status && !text) return '';
+    return `<div class="apply-status-row">
+      ${statusTagHtml_(status)}
+      <span>${escapeHtml(eventLabel_(ev))}</span>
+      ${text?`<span class="apply-status-note">${escapeHtml(text)}</span>`:''}
+    </div>`;
+  }).filter(Boolean);
+  el.innerHTML = rows.length ? rows.join('') : `<div class="apply-status-note">등록된 신청현황 정보가 없어요</div>`;
 }
 
 function openRaceModal(raceId){
@@ -356,6 +483,8 @@ function openRaceModal(raceId){
   const memoView = document.getElementById('raceMemoView');
   memoView.innerHTML = linkify(race.memo||'');
   memoView.classList.toggle('empty-memo', !(race.memo||'').trim());
+
+  renderApplyStatusEditor_(race);
 
   renderParticipants(raceId);
   open_('raceOverlay');
