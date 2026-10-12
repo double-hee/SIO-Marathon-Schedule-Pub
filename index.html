@@ -100,6 +100,25 @@
   .track-loader-svg{position:absolute; inset:0; width:100%; height:100%;}
   .runner-dot{fill:var(--clay); stroke:#fff; stroke-width:10; filter:drop-shadow(0 0 10px var(--clay)) drop-shadow(0 0 24px var(--clay)) drop-shadow(0 0 40px rgba(198,64,44,0.6)); opacity:0; animation:dot-appear 0.6s ease-out 1s forwards;}
   @keyframes dot-appear{to{opacity:1;}}
+  .photo-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .photo-thumb{position:relative; width:76px; height:76px; border-radius:10px; overflow:hidden; border:1.5px solid var(--mist); background:#eee; cursor:pointer;}
+  .photo-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .photo-thumb .photo-del{position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; border:none; background:rgba(20,18,16,0.65); color:#fff; font-size:12px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+  .photo-add{width:76px; height:76px; border-radius:10px; border:1.5px dashed #b9b3a8; background:#fff; color:#8a8680; font-size:12px; font-weight:600; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-family:'Pretendard',sans-serif;}
+  .photo-add b{font-size:22px; line-height:1; font-weight:500;}
+  .photo-loading{width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#a39d94; font-size:18px;}
+  .photo-thumb.pending{cursor:default;}
+  .photo-uploading{position:absolute; inset:0; background:rgba(20,18,16,0.55); color:#fff; font-size:11.5px; font-weight:600; display:flex; align-items:center; justify-content:center;}
+  .photo-hint{font-size:11.5px; color:#8a8680; margin-top:6px;}
+  #photoViewOverlay{background:rgba(0,0,0,0.92); align-items:center; z-index:60;}
+  #photoViewOverlay{touch-action:none; overflow:hidden;}
+  #photoViewOverlay img{max-width:100%; max-height:86vh; object-fit:contain; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; will-change:transform; transform-origin:center center;}
+  #photoViewCounter{position:absolute; top:calc(18px + env(safe-area-inset-top)); left:16px; color:#fff; font-size:14px; font-weight:600; letter-spacing:.5px; pointer-events:none;}
+  .photo-nav{display:none; position:absolute; top:50%; transform:translateY(-50%); width:44px; height:64px; border:none; border-radius:10px; background:rgba(255,255,255,0.14); color:#fff; font-size:34px; line-height:1; cursor:pointer; z-index:2; align-items:center; justify-content:center; padding:0;}
+  #photoViewPrev{left:10px;} #photoViewNext{right:10px;}
+  @media (hover:hover) and (pointer:fine){ #photoViewOverlay.has-multi .photo-nav{display:flex;} }
+  #photoViewHint{position:absolute; left:0; right:0; bottom:calc(18px + env(safe-area-inset-bottom)); text-align:center; color:rgba(255,255,255,0.6); font-size:12px; pointer-events:none; transition:opacity .4s;}
+  #photoViewClose{position:absolute; top:calc(14px + env(safe-area-inset-top)); right:16px; background:none; border:none; color:#fff; font-size:28px; cursor:pointer;}
 </style>
 </head>
 <body>
@@ -173,6 +192,12 @@
       <div id="raceMemoView" class="memo-view"></div>
     </div>
 
+    <div class="field" id="racePhotoField" style="display:none;">
+      <label>사진 <span id="racePhotoCount" style="font-weight:500; color:#a39d94;"></span></label>
+      <div class="photo-grid" id="racePhotoGrid"></div>
+      <input type="file" id="racePhotoInput" style="display:none;">
+    </div>
+
     <div class="field">
       <label>종목별 신청현황</label>
       <div id="applyStatusEditor"></div>
@@ -184,13 +209,24 @@
   </div>
 </div>
 
+
+<!-- 사진 크게 보기 -->
+<div class="overlay" id="photoViewOverlay">
+  <button id="photoViewClose" type="button" aria-label="닫기">✕</button>
+  <div id="photoViewCounter"></div>
+  <button id="photoViewPrev" class="photo-nav" type="button" aria-label="이전 사진">‹</button>
+  <button id="photoViewNext" class="photo-nav" type="button" aria-label="다음 사진">›</button>
+  <img id="photoViewImg" alt="" draggable="false">
+  <div id="photoViewHint">좌우로 밀어서 넘기기 · 두 번 탭하거나 벌려서 확대</div>
+</div>
+
 <script>
 const CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbzBVJf0N2LOS__B7oF7O9H2oNrTTrrtYaYnM0P4udjsI6mF42Eci4_bRX2fnviRAU_D/exec'
 };
 const EVENT_CLASS = { '10K':'k10', 'HALF':'half', 'FULL':'full' };
 
-let state = { races: [], entries: [] };
+let state = { races: [], entries: [], user: '', activeRace: null };
 let racesYearFilter = null;
 let racesSearchQuery = '';
 let raceParticipantFilter = 'all';
@@ -340,8 +376,61 @@ function linkify(text){
   return empty ? '정보 없음' : linked;
 }
 
-function open_(id){ document.getElementById(id).classList.add('show'); }
-function close_(id){ document.getElementById(id).classList.remove('show'); }
+// 팝업 열기/닫기 + 폰의 뒤로가기 버튼 연동
+// 팝업을 열 때마다 브라우저 히스토리에 항목을 하나 쌓아두고, 뒤로가기가 눌리면 가장 위의 팝업만 닫음.
+// 팝업이 하나도 없을 때의 뒤로가기는 원래대로 동작(앱 종료/이전 페이지)함.
+const modalStack_ = [];
+let histExtra_ = 0;
+let ignorePop_ = 0;
+let histTimer_ = null;
+
+function topModalId_(){
+  let best = null, bestEl = null, bestZ = -Infinity;
+  modalStack_.forEach(id=>{
+    const el = document.getElementById(id);
+    const z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    if(!best || z > bestZ || (z === bestZ && (el.compareDocumentPosition(bestEl) & Node.DOCUMENT_POSITION_PRECEDING))){
+      best = id; bestEl = el; bestZ = z;
+    }
+  });
+  return best;
+}
+function scheduleHistReconcile_(){
+  clearTimeout(histTimer_);
+  histTimer_ = setTimeout(()=>{
+    const extra = histExtra_ - modalStack_.length;
+    if(extra > 0){
+      histExtra_ -= extra;
+      ignorePop_++;
+      try{ history.go(-extra); }catch(e){ ignorePop_--; }
+    }
+  }, 80);
+}
+function open_(id){
+  const el = document.getElementById(id);
+  if(el.classList.contains('show')) return;
+  el.classList.add('show');
+  modalStack_.push(id);
+  if(histExtra_ < modalStack_.length){
+    try{ history.pushState({sioModal:id}, ''); histExtra_++; }catch(e){}
+  }
+}
+function close_(id){
+  const el = document.getElementById(id);
+  if(!el.classList.contains('show')) return;
+  el.classList.remove('show');
+  const i = modalStack_.lastIndexOf(id);
+  if(i > -1) modalStack_.splice(i, 1);
+  scheduleHistReconcile_();
+}
+window.addEventListener('popstate', ()=>{
+  if(ignorePop_ > 0){ ignorePop_--; return; }
+  if(histExtra_ > 0) histExtra_--;
+  const top = topModalId_();
+  if(top) close_(top);
+});
+
+function toast(){} // 공개 페이지는 읽기 전용이라 알림 없이 조용히 처리
 document.querySelectorAll('[data-close]').forEach(b=>{
   b.addEventListener('click', ()=>close_(b.getAttribute('data-close')));
 });
@@ -466,13 +555,13 @@ function openRaceModal(raceId){
   const race = state.races.find(r=>r.id===raceId);
   if(!race) return;
   raceParticipantFilter = 'all';
+  state.activeRace = race;
 
   document.getElementById('raceTitle').textContent = race.raceName;
   const timeStr = race.time ? ` ${race.time}` : '';
   document.getElementById('raceSub').textContent = `${fmtDate(race.raceDate)}${timeStr}`;
 
-  const raceEntries = state.entries.filter(e=>e.raceId===race.id);
-  const allEvents = sortEvents_([...new Set(raceEntries.map(e=>normalizeEventKey_(e.event)))]);
+  const allEvents = getEventOptionsForRace_(race); // 대회의 전체 종목 (참가자 유무와 상관없이)
   document.getElementById('raceAllEventsRow').innerHTML = allEvents.length
     ? allEvents.map(ev=>`<span class="ef-pill" style="pointer-events:none;">${escapeHtml(eventLabel_(ev))}</span>`).join('')
     : '';
@@ -485,6 +574,9 @@ function openRaceModal(raceId){
   memoView.classList.toggle('empty-memo', !(race.memo||'').trim());
 
   renderApplyStatusEditor_(race);
+
+  document.getElementById('racePhotoField').style.display = 'none'; // 사진이 있을 때만 보여줌
+  raceGallery.render();
 
   renderParticipants(raceId);
   open_('raceOverlay');
@@ -517,6 +609,514 @@ function renderParticipants(raceId){
     ? filtered.map(p=>`<div class="participant-row"><span class="pn">${escapeHtml(p.name)}${p.note?`<span class="companion-note"> · ${escapeHtml(p.note)}</span>`:''}</span><span class="pe mono">${escapeHtml(eventLabel_(p.event))}</span></div>`).join('')
     : `<div class="empty" style="padding:20px;">해당 종목 참가자가 없어요</div>`;
 }
+
+// 사진 업로드는 용량이 커서 keepalive(64KB 제한)를 쓰는 apiPost 대신 별도 함수로 보냄
+async function apiPostBig_(action, payload){
+  try{
+    const res = await fetch(CONFIG.GAS_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({action, ...payload})
+    });
+    return await res.json();
+  }catch(err){
+    console.error(err);
+    return { ok:false, error:'네트워크 오류가 발생했어요' };
+  }
+}
+
+// 썸네일과 사진 목록을 기기(IndexedDB)에 캐시: 모달을 열 때 서버 응답을 기다리지 않고 바로 보여주고, 서버와는 동시에 맞춰봄
+// (원본은 서버에 있고, 캐시는 지워져도 다시 받아옴)
+const PhotoCache = (()=>{
+  let dbp = null;
+  function db(){
+    if(dbp) return dbp;
+    dbp = new Promise((resolve, reject)=>{
+      if(!window.indexedDB){ reject(new Error('no-idb')); return; }
+      const req = indexedDB.open('sio_photo_thumbs_v1', 3);
+      req.onupgradeneeded = ()=>{
+        const d = req.result;
+        if(!d.objectStoreNames.contains('thumbs')) d.createObjectStore('thumbs', {keyPath:'id'});
+        if(!d.objectStoreNames.contains('lists')) d.createObjectStore('lists', {keyPath:'entryId'});
+        if(!d.objectStoreNames.contains('fulls')) d.createObjectStore('fulls', {keyPath:'id'});
+      };
+      req.onsuccess = ()=>resolve(req.result);
+      req.onerror = ()=>{ dbp = null; reject(req.error); };
+    });
+    return dbp;
+  }
+  const get = (store, key)=>db().then(d=>new Promise((resolve)=>{
+    const r = d.transaction(store,'readonly').objectStore(store).get(key);
+    r.onsuccess = ()=>resolve(r.result || null);
+    r.onerror = ()=>resolve(null);
+  })).catch(()=>null);
+  const put = (store, val)=>db().then(d=>{ d.transaction(store,'readwrite').objectStore(store).put(val); }).catch(()=>{});
+  const del = (store, key)=>db().then(d=>{ d.transaction(store,'readwrite').objectStore(store).delete(key); }).catch(()=>{});
+  return {
+    getThumb: (id)=>get('thumbs', id).then(r=>r ? r.blob : null),
+    putThumb: (id, blob)=>put('thumbs', {id, blob}),
+    removeThumb: (id)=>del('thumbs', id),
+    getFull: (id)=>get('fulls', id).then(r=>r ? r.blob : null),
+    putFull: (id, blob)=>put('fulls', {id, blob}),
+    removeFull: (id)=>del('fulls', id),
+    getList: (entryId)=>get('lists', entryId).then(r=>r ? r.photos : null),
+    putList: (entryId, photos)=>put('lists', {entryId, photos})
+  };
+})();
+
+const MAX_PHOTOS_PER_ENTRY = 10;
+const fullPhotoUrls_ = new Map(); // 이번 접속 중 한 번 받은 원본 (photoId -> object URL)
+const thumbUrls_ = new Map();     // photoId -> object URL
+
+function b64ToBlob_(b64, type){
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], {type});
+}
+function blobToB64_(blob){
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>resolve(String(fr.result).split(',')[1] || '');
+    fr.onerror = ()=>reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+function compressImage_(file, maxSide, quality){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide/Math.max(w,h));
+      w = Math.round(w*scale); h = Math.round(h*scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      c.toBlob(b=>{
+        URL.revokeObjectURL(url);
+        b ? resolve(b) : reject(new Error('compress-failed'));
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('load-failed')); };
+    img.src = url;
+  });
+}
+
+async function getThumbUrl_(photoId){
+  if(thumbUrls_.has(photoId)) return thumbUrls_.get(photoId);
+  let blob = await PhotoCache.getThumb(photoId);
+  if(!blob){
+    const res = await apiPostBig_('getPhoto', {photoId, name: state.user, size:'thumb'});
+    if(!res.ok) return null;
+    blob = b64ToBlob_(res.data, 'image/jpeg');
+    PhotoCache.putThumb(photoId, blob);
+  }
+  const url = URL.createObjectURL(blob);
+  thumbUrls_.set(photoId, url);
+  return url;
+}
+
+// 사진 크게 보기: 같은 갤러리의 사진들을 좌우로 넘겨볼 수 있음
+const photoViewer = { ids: [], i: 0, token: 0 };
+
+function updateViewerChrome_(){
+  const n = photoViewer.ids.length;
+  const overlay = document.getElementById('photoViewOverlay');
+  overlay.classList.toggle('has-multi', n > 1);
+  document.getElementById('photoViewCounter').textContent = n > 1 ? `${photoViewer.i + 1} / ${n}` : '';
+  document.getElementById('photoViewPrev').style.visibility = photoViewer.i > 0 ? 'visible' : 'hidden';
+  document.getElementById('photoViewNext').style.visibility = photoViewer.i < n - 1 ? 'visible' : 'hidden';
+}
+
+async function showViewerPhoto_(photoId){
+  const myToken = ++photoViewer.token;
+  const img = document.getElementById('photoViewImg');
+  if(window.resetPhotoZoom_) window.resetPhotoZoom_(true);
+  img.src = fullPhotoUrls_.get(photoId) || thumbUrls_.get(photoId) || ''; // 원본을 받는 동안 썸네일을 먼저 보여줌
+  updateViewerChrome_();
+  if(!fullPhotoUrls_.has(photoId)){
+    let blob = await PhotoCache.getFull(photoId); // 기기에 저장된 원본이 있으면 서버 요청 없이 바로 표시
+    if(!blob){
+      const res = await apiPostBig_('getPhoto', {photoId, name: state.user, size:'full'});
+      if(!res.ok){ if(myToken === photoViewer.token) toast(res.error || '사진을 불러오지 못했어요'); return; }
+      blob = b64ToBlob_(res.data, 'image/jpeg');
+      PhotoCache.putFull(photoId, blob);
+    }
+    fullPhotoUrls_.set(photoId, URL.createObjectURL(blob));
+  }
+  // 그 사이 다른 사진으로 넘어갔거나 닫았다면 덮어쓰지 않음
+  if(myToken === photoViewer.token && document.getElementById('photoViewOverlay').classList.contains('show')){
+    img.src = fullPhotoUrls_.get(photoId);
+  }
+}
+
+async function openPhotoViewer_(photoId, list){
+  photoViewer.ids = (list && list.length) ? list.slice() : [photoId];
+  photoViewer.i = Math.max(0, photoViewer.ids.indexOf(photoId));
+  if(window.resetPhotoZoom_) window.resetPhotoZoom_();
+  open_('photoViewOverlay');
+  showViewerPhoto_(photoId);
+  // 양옆 사진은 미리 받아둬서 넘길 때 바로 보이게 함
+  [photoViewer.i - 1, photoViewer.i + 1].forEach(j=>{ if(photoViewer.ids[j]) getThumbUrl_(photoViewer.ids[j]); });
+}
+
+// 사진 갤러리: 참가 기록(본인만)과 대회 상세(모두 보기, 관리자만 추가/삭제)에서 같은 코드를 씀
+// cfg: gridId, countId, inputId, getKey() -> 사진을 묶는 키(없으면 null), canEdit() -> 추가/삭제 가능 여부, onUpdate(count)
+function createPhotoGallery_(cfg){
+  let items = [];       // 서버에 저장된 사진 목록 [{id, createdAt}]
+  let pending = [];     // 업로드 중인 사진 [{key, url}]
+  let token = 0;        // 모달을 빨리 닫고 다른 대상을 열었을 때 이전 결과가 덮어쓰지 않게
+  let loadError = false;
+
+  function notify(){ if(cfg.onUpdate) cfg.onUpdate(items.length); }
+
+  function draw(){
+    const grid = document.getElementById(cfg.gridId);
+    const canEdit = cfg.canEdit();
+    grid.innerHTML = '';
+    document.getElementById(cfg.countId).textContent = items.length ? `${items.length}/${MAX_PHOTOS_PER_ENTRY}` : '';
+
+    items.forEach(p=>{
+      const div = document.createElement('div');
+      div.className = 'photo-thumb';
+      div.innerHTML = canEdit ? '<button class="photo-del" type="button" aria-label="사진 삭제">✕</button>' : '';
+      const cached = thumbUrls_.get(p.id);
+      if(cached){
+        div.insertAdjacentHTML('afterbegin', `<img src="${cached}" alt="사진">`);
+      }else{
+        div.insertAdjacentHTML('afterbegin', '<div class="photo-loading">…</div>');
+        getThumbUrl_(p.id).then(url=>{
+          if(!div.isConnected) return;
+          const ph = div.querySelector('.photo-loading');
+          if(url && ph) ph.outerHTML = `<img src="${url}" alt="사진">`;
+          else if(ph) ph.textContent = '!';
+        });
+      }
+      div.addEventListener('click', ()=>openPhotoViewer_(p.id, items.map(x=>x.id)));
+      const delBtn = div.querySelector('.photo-del');
+      if(delBtn) delBtn.addEventListener('click', async (ev)=>{
+        ev.stopPropagation();
+        if(!confirm('이 사진을 삭제할까요? 삭제하면 복구할 수 없어요.')) return;
+        div.style.opacity = '0.4';
+        const res = await apiPostBig_('deletePhoto', {photoId: p.id, name: state.user});
+        if(!res.ok){ div.style.opacity = ''; toast(res.error || '사진 삭제에 실패했어요'); return; }
+        items = items.filter(x=>x.id!==p.id);
+        PhotoCache.removeThumb(p.id);
+        PhotoCache.removeFull(p.id);
+        const key = cfg.getKey();
+        if(key) PhotoCache.putList(key, items);
+        thumbUrls_.delete(p.id); fullPhotoUrls_.delete(p.id);
+        draw(); notify();
+      });
+      grid.appendChild(div);
+    });
+
+    pending.forEach(p=>{
+      const div = document.createElement('div');
+      div.className = 'photo-thumb pending';
+      div.innerHTML = `<img src="${p.url}" alt=""><div class="photo-uploading">업로드 중</div>`;
+      grid.appendChild(div);
+    });
+
+    if(loadError){
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'photo-add';
+      retry.innerHTML = '<b>↻</b>다시 불러오기';
+      retry.addEventListener('click', ()=>render());
+      grid.appendChild(retry);
+      return;
+    }
+    if(canEdit && items.length + pending.length < MAX_PHOTOS_PER_ENTRY){
+      const add = document.createElement('button');
+      add.type = 'button'; add.className = 'photo-add';
+      add.innerHTML = '<b>＋</b>사진 추가';
+      add.addEventListener('click', ()=>document.getElementById(cfg.inputId).click());
+      grid.appendChild(add);
+    }
+  }
+
+  async function render(){
+    const key = cfg.getKey();
+    const myToken = ++token;
+    items = []; pending = []; loadError = false;
+    const grid = document.getElementById(cfg.gridId);
+    document.getElementById(cfg.countId).textContent = '';
+    if(!key){ grid.innerHTML = ''; notify(); return; }
+    if(String(key).startsWith('tmp_')){ draw(); notify(); return; }
+
+    // 서버 요청과 기기 캐시 읽기를 동시에 시작 - 캐시가 있으면 서버 응답 전에 바로 그려줌
+    const serverP = apiPostBig_('listPhotos', {entryId: key, name: state.user});
+    const cachedList = await PhotoCache.getList(key);
+    if(myToken !== token) return;
+    let shown = false;
+    if(cachedList){
+      items = cachedList;
+      draw(); notify();
+      shown = true;
+    }else{
+      grid.innerHTML = '<div class="photo-hint" style="margin:0;">사진 불러오는 중…</div>';
+    }
+
+    const res = await serverP;
+    if(myToken !== token) return;
+    if(res.ok){
+      const serverList = res.photos || [];
+      PhotoCache.putList(key, serverList);
+      const same = shown && serverList.length === items.length && serverList.every((p,i)=>p.id===items[i].id);
+      if(!same){ items = serverList; draw(); notify(); }
+    }else if(!shown){
+      loadError = true;
+      draw(); notify();
+    }
+  }
+
+  document.getElementById(cfg.inputId).addEventListener('change', async (e)=>{
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    const key = cfg.getKey();
+    if(!key || !files.length || !cfg.canEdit()) return;
+    if(String(key).startsWith('tmp_')){ toast('참가 신청 저장 중이에요. 잠시 후 다시 시도해주세요'); return; }
+    const myToken = token;
+    let added = 0, failed = 0, skipped = 0, lastError = '';
+    for(const f of files){
+      if(items.length + pending.length >= MAX_PHOTOS_PER_ENTRY){ skipped++; continue; }
+      let pend = null;
+      try{
+        const [full, thumb] = await Promise.all([compressImage_(f, 1600, 0.82), compressImage_(f, 240, 0.7)]);
+        pend = {key: Math.random().toString(36).slice(2), url: URL.createObjectURL(thumb)};
+        pending.push(pend);
+        if(myToken === token) draw();
+        const res = await apiPostBig_('uploadPhoto', {
+          entryId: key, name: state.user,
+          image: await blobToB64_(full), thumb: await blobToB64_(thumb)
+        });
+        if(!res.ok) throw new Error(res.error || 'upload-failed');
+        PhotoCache.putThumb(res.photo.id, thumb);
+        thumbUrls_.set(res.photo.id, URL.createObjectURL(thumb));
+        PhotoCache.putFull(res.photo.id, full); // 방금 올린 사진은 원본도 이미 있으니 기기에 저장해 크게 볼 때 바로 열림
+        fullPhotoUrls_.set(res.photo.id, URL.createObjectURL(full));
+        if(myToken === token) items.push(res.photo);
+        PhotoCache.getList(key).then(l=>PhotoCache.putList(key, [...(l||[]).filter(x=>x.id!==res.photo.id), res.photo]));
+        added++;
+      }catch(err){
+        failed++; lastError = String(err.message || '');
+      }finally{
+        if(pend){
+          pending = pending.filter(x=>x!==pend);
+          URL.revokeObjectURL(pend.url);
+        }
+        if(myToken === token){ draw(); notify(); }
+      }
+    }
+    if(failed) toast(lastError && !/failed|Failed|network/i.test(lastError) ? lastError : '일부 사진을 올리지 못했어요');
+    else if(skipped) toast(`사진은 최대 ${MAX_PHOTOS_PER_ENTRY}장까지 올릴 수 있어요`);
+    else if(added) toast(`사진 ${added}장 저장 완료`);
+  });
+
+  return { render, count: ()=>items.length };
+}
+
+// 대회 상세 사진: 읽기 전용 (사진 추가/삭제는 앱에서 관리자만 가능). 사진이 있을 때만 영역을 보여줌
+const raceGallery = createPhotoGallery_({
+  gridId:'racePhotoGrid', countId:'racePhotoCount', inputId:'racePhotoInput',
+  getKey: ()=> state.activeRace ? 'race_'+state.activeRace.id : null,
+  canEdit: ()=> false,
+  onUpdate: (count)=>{ document.getElementById('racePhotoField').style.display = count>0 ? 'block' : 'none'; }
+});
+
+/* 사진 확대: 핀치(두 손가락), 더블탭, 마우스 휠, 확대 상태에서 드래그로 이동 */
+const PHOTO_ZOOM_MAX = 6;
+const photoZoom = { s:1, tx:0, ty:0 };
+
+function photoZoomClampPan_(s, tx, ty, imgW, imgH, vw, vh){
+  const maxX = Math.max(0, (imgW*s - vw)/2);
+  const maxY = Math.max(0, (imgH*s - vh)/2);
+  return { tx: Math.min(maxX, Math.max(-maxX, tx)), ty: Math.min(maxY, Math.max(-maxY, ty)) };
+}
+// (px,py)=화면상 기준점, (cx,cy)=화면 중심: 기준점 아래의 그림 부분이 그대로 유지되도록 확대/축소
+function photoZoomAt_(cur, newS, px, py, cx, cy){
+  const s2 = Math.min(PHOTO_ZOOM_MAX, Math.max(1, newS));
+  const k = s2 / cur.s;
+  return { s:s2, tx: (px-cx) - k*((px-cx) - cur.tx), ty: (py-cy) - k*((py-cy) - cur.ty) };
+}
+
+(function setupPhotoZoom_(){
+  const overlay = document.getElementById('photoViewOverlay');
+  const img = document.getElementById('photoViewImg');
+  const hint = document.getElementById('photoViewHint');
+  const pointers = new Map();
+  let pinch = null;       // {dist, s0, mx, my, tx0, ty0}
+  let lastTap = {t:0, x:0, y:0};
+  let moved = false;
+  let swiping = false;    // 확대 안 한 상태에서 좌우로 밀어 사진 넘기는 중
+  let animating = false;
+
+  function apply(animate){
+    const vw = overlay.clientWidth, vh = overlay.clientHeight;
+    const c = photoZoomClampPan_(photoZoom.s, photoZoom.tx, photoZoom.ty, img.offsetWidth, img.offsetHeight, vw, vh);
+    photoZoom.tx = c.tx; photoZoom.ty = c.ty;
+    img.style.transition = animate ? 'transform .2s ease' : 'none';
+    img.style.transform = `translate(${photoZoom.tx}px, ${photoZoom.ty}px) scale(${photoZoom.s})`;
+  }
+  window.resetPhotoZoom_ = function(keepHint){
+    photoZoom.s = 1; photoZoom.tx = 0; photoZoom.ty = 0;
+    pointers.clear(); pinch = null; swiping = false;
+    img.style.transition = 'none';
+    img.style.transform = '';
+    if(keepHint) return;
+    hint.style.opacity = '1';
+    clearTimeout(window.__photoHintTimer);
+    window.__photoHintTimer = setTimeout(()=>{ hint.style.opacity = '0'; }, 2500);
+  };
+  const center = ()=>({ cx: overlay.clientWidth/2, cy: overlay.clientHeight/2 });
+  const dist = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+
+  // 옆 사진으로 넘기기 (dir: +1 다음 / -1 이전). 끝이면 제자리로 튕김
+  function go(dir){
+    if(animating) return;
+    const ni = photoViewer.i + dir;
+    const vw = overlay.clientWidth;
+    animating = true;
+    if(ni < 0 || ni >= photoViewer.ids.length){
+      img.style.transition = 'transform .2s ease';
+      img.style.transform = '';
+      setTimeout(()=>{ animating = false; }, 200);
+      return;
+    }
+    img.style.transition = 'transform .16s ease-in';
+    img.style.transform = `translateX(${-dir*vw}px)`;
+    setTimeout(()=>{
+      photoViewer.i = ni;
+      showViewerPhoto_(photoViewer.ids[ni]);
+      [ni-1, ni+1].forEach(j=>{ if(photoViewer.ids[j]) getThumbUrl_(photoViewer.ids[j]); });
+      img.style.transition = 'none';
+      img.style.transform = `translateX(${dir*vw}px)`;
+      void img.offsetWidth; // 위치를 먼저 확정한 뒤 가운데로 슬라이드
+      img.style.transition = 'transform .2s ease-out';
+      img.style.transform = '';
+      setTimeout(()=>{ animating = false; }, 200);
+    }, 160);
+  }
+  window.photoViewerGo_ = go;
+
+  // 제스처는 사진 영역뿐 아니라 화면 전체에서 받음 (세로로 긴 사진처럼 옆이 비어 있어도 어디서든 밀어서 넘길 수 있게)
+  overlay.addEventListener('pointerdown', (e)=>{
+    if(animating) return;
+    if(e.target.closest('button')) return; // ✕ / 화살표 버튼은 자체 클릭으로 처리
+    overlay.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, t0:Date.now(), downTarget:e.target});
+    moved = false; swiping = false;
+    if(pointers.size === 2){
+      const [a,b] = [...pointers.values()];
+      pinch = { dist: dist(a,b), s0: photoZoom.s, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, tx0: photoZoom.tx, ty0: photoZoom.ty };
+    }
+  });
+
+  overlay.addEventListener('pointermove', (e)=>{
+    const p = pointers.get(e.pointerId);
+    if(!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if(Math.hypot(e.clientX-p.sx, e.clientY-p.sy) > 8) moved = true;
+    p.x = e.clientX; p.y = e.clientY;
+    if(pointers.size === 2 && pinch){
+      swiping = false;
+      const [a,b] = [...pointers.values()];
+      const { cx, cy } = center();
+      const base = { s: pinch.s0, tx: pinch.tx0, ty: pinch.ty0 };
+      const z = photoZoomAt_(base, pinch.s0 * dist(a,b)/pinch.dist, pinch.mx, pinch.my, cx, cy);
+      // 두 손가락 중심점이 움직인 만큼 같이 이동
+      photoZoom.s = z.s;
+      photoZoom.tx = z.tx + ((a.x+b.x)/2 - pinch.mx);
+      photoZoom.ty = z.ty + ((a.y+b.y)/2 - pinch.my);
+      apply(false);
+    }else if(pointers.size === 1 && photoZoom.s > 1){
+      photoZoom.tx += dx; photoZoom.ty += dy;
+      apply(false);
+    }else if(pointers.size === 1 && photoViewer.ids.length > 0){
+      // 확대 안 한 상태: 가로로 충분히 움직이면 사진 넘기기 시작 (손가락을 따라 사진이 움직임)
+      const tdx = e.clientX - p.sx, tdy = e.clientY - p.sy;
+      if(!swiping && Math.abs(tdx) > 10 && Math.abs(tdx) > Math.abs(tdy)) swiping = true;
+      if(swiping){
+        const atEdge = (tdx > 0 && photoViewer.i === 0) || (tdx < 0 && photoViewer.i >= photoViewer.ids.length - 1);
+        const shown = atEdge ? tdx * 0.3 : tdx; // 끝에서는 저항감
+        img.style.transition = 'none';
+        img.style.transform = `translateX(${shown}px)`;
+      }
+    }
+  });
+
+  function endPointer(e){
+    const p = pointers.get(e.pointerId);
+    if(!p) return;
+    pointers.delete(e.pointerId);
+    pinch = null;
+
+    if(swiping && pointers.size === 0){
+      swiping = false;
+      const tdx = e.clientX - p.sx;
+      const elapsed = Date.now() - p.t0;
+      const threshold = Math.max(50, overlay.clientWidth * 0.2);
+      const flick = elapsed < 250 && Math.abs(tdx) > 30;
+      if(e.type === 'pointerup' && (Math.abs(tdx) > threshold || flick)) go(tdx < 0 ? 1 : -1);
+      else{
+        img.style.transition = 'transform .2s ease';
+        img.style.transform = '';
+      }
+      return;
+    }
+
+    if(pointers.size === 1){ // 핀치 후 남은 손가락으로 이어서 이동할 수 있게 기준 재설정
+      const rest = [...pointers.values()][0];
+      rest.sx = rest.x; rest.sy = rest.y;
+    }
+    if(e.type === 'pointerup' && !moved && pointers.size === 0 && p.downTarget === overlay){
+      close_('photoViewOverlay'); // 사진 바깥(검은 배경)을 한 번 탭하면 닫기
+      return;
+    }
+    if(e.type === 'pointerup' && !moved && pointers.size === 0){
+      const now = Date.now();
+      if(now - lastTap.t < 300 && Math.hypot(e.clientX-lastTap.x, e.clientY-lastTap.y) < 30){
+        const { cx, cy } = center();
+        const z = photoZoom.s > 1 ? photoZoomAt_(photoZoom, 1, e.clientX, e.clientY, cx, cy)
+                                  : photoZoomAt_(photoZoom, 2.5, e.clientX, e.clientY, cx, cy);
+        photoZoom.s = z.s; photoZoom.tx = z.tx; photoZoom.ty = z.ty;
+        if(photoZoom.s === 1){ photoZoom.tx = 0; photoZoom.ty = 0; }
+        apply(true);
+        lastTap.t = 0;
+      }else{
+        lastTap = {t: now, x: e.clientX, y: e.clientY};
+      }
+    }
+    if(photoZoom.s < 1.02 && pointers.size === 0){ photoZoom.s = 1; photoZoom.tx = 0; photoZoom.ty = 0; apply(true); }
+  }
+  overlay.addEventListener('pointerup', endPointer);
+  overlay.addEventListener('pointercancel', endPointer);
+
+  // 마우스 휠 (PC): 확대/축소
+  overlay.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    const { cx, cy } = center();
+    const z = photoZoomAt_(photoZoom, photoZoom.s * (e.deltaY < 0 ? 1.2 : 1/1.2), e.clientX, e.clientY, cx, cy);
+    photoZoom.s = z.s; photoZoom.tx = z.tx; photoZoom.ty = z.ty;
+    if(photoZoom.s === 1){ photoZoom.tx = 0; photoZoom.ty = 0; }
+    apply(false);
+  }, {passive:false});
+
+  // PC: 좌우 화살표 버튼 / 키보드 ← → Esc
+  document.getElementById('photoViewPrev').addEventListener('click', (e)=>{ e.stopPropagation(); go(-1); });
+  document.getElementById('photoViewNext').addEventListener('click', (e)=>{ e.stopPropagation(); go(1); });
+  document.addEventListener('keydown', (e)=>{
+    if(!overlay.classList.contains('show')) return;
+    if(e.key === 'ArrowLeft') go(-1);
+    else if(e.key === 'ArrowRight') go(1);
+    else if(e.key === 'Escape') close_('photoViewOverlay');
+  });
+
+  // 닫기: 배경(사진 바깥) 탭 또는 ✕ (사진 위의 탭은 확대 조작이라 닫지 않음) — 배경 탭은 위 pointerup에서 처리
+  document.getElementById('photoViewClose').addEventListener('click', ()=>close_('photoViewOverlay'));
+})();
 
 const PUBLIC_CACHE_KEY = 'sio_public_cache_v1';
 
