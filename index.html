@@ -92,6 +92,11 @@
   .participant-row:last-child{border-bottom:none;}
   .participant-row .pn{font-weight:600;}
   .participant-row .pe{font-family:'Roboto Mono',monospace; font-size:12px; color:#8a8680;}
+  .participant-row .pn{flex:1; min-width:0; word-break:break-word;}
+  .tag{display:inline-block; font-size:10.5px; font-weight:700; line-height:1.55; padding:0 7px; border-radius:999px; margin-left:5px; vertical-align:1px; white-space:nowrap; font-style:normal;}
+  .tag-solo{background:#E8EEFB; color:#2F4FA8;}
+  .tag-open{background:#FFF1DA; color:#B86A00;}
+  .tag-proxy{background:#E3F4EA; color:#1F7A45;}
   .companion-note{font-weight:400; font-size:12.5px; color:#8a8680;}
 
   .loading{position:fixed; inset:0; z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#000; color:rgba(255,255,255,0.8); font-size:17px; font-weight:600;}
@@ -662,6 +667,16 @@ function searchMatch_(hay, query){
 
 // 대회 전체 검색: 대회명뿐 아니라 장소, 기타 대회 정보(메모), 신청 방식, 종목, 날짜, 참가자 이름까지 함께 찾음
 // 검색어를 띄어쓰기로 나누면 모든 단어가 (어디에서든) 들어 있는 대회만 보여줌 (예: "춘천 홍길동")
+// 개별 참가 / 양도중 / 대참자 표시 (공개 페이지는 보기만 가능 - 양도 신청·체크는 앱에서만)
+function entryTagsHtml_(p){
+  let h = '';
+  if(p.solo) h += '<span class="tag tag-solo">개별</span>';
+  if(p.proxy) h += `<span class="tag tag-proxy">${escapeHtml(p.proxy)} 대참</span>`;
+  else if(p.transfer==='open') h += '<span class="tag tag-open">양도중</span>';
+  return h;
+}
+function entryNameHtml_(p){ return escapeHtml(p.name) + entryTagsHtml_(p); }
+
 function raceSearchText_(r){
   const raceEntries = state.entries.filter(e=>e.raceId===r.id);
   const events = getEventOptionsForRace_(r).map(ev=>eventLabel_(ev));
@@ -669,7 +684,7 @@ function raceSearchText_(r){
     r.raceName, r.place, r.memo, r.applyType, r.time,
     fmtDate(r.raceDate), String(r.raceDate||''),
     ...events,
-    ...raceEntries.map(e=>`${e.name} ${e.note||''} ${eventLabel_(e.event)}`)
+    ...raceEntries.map(e=>`${e.name} ${e.note||''} ${eventLabel_(e.event)} ${e.solo?'개별':''} ${e.proxy?e.proxy+' 대참 대신':''} ${(!e.proxy&&e.transfer==='open')?'양도중 양도':''}`)
   ];
   return parts.filter(Boolean).join(' ').toLowerCase();
 }
@@ -713,11 +728,11 @@ function renderRacesList(){
     const groupedByEvent = {};
     raceEntries.forEach(e=>{
       const key = normalizeEventKey_(e.event);
-      (groupedByEvent[key] = groupedByEvent[key] || []).push(e.name);
+      (groupedByEvent[key] = groupedByEvent[key] || []).push(e);
     });
     const byEventHtml = eventsForRace.map(ev=>{
-      const names = (groupedByEvent[ev]||[]).sort((a,b)=>a.localeCompare(b,'ko')).join(', ');
-      return `<div class="event-participant-row"><span class="event-participant-label">${escapeHtml(eventLabel_(ev))}</span><span class="event-participant-names">${escapeHtml(names)}</span></div>`;
+      const names = (groupedByEvent[ev]||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(entryNameHtml_).join(', ');
+      return `<div class="event-participant-row"><span class="event-participant-label">${escapeHtml(eventLabel_(ev))}</span><span class="event-participant-names">${names}</span></div>`;
     }).join('');
 
     const dday = ddayLabel_(r.raceDate);
@@ -825,7 +840,7 @@ function renderParticipants(raceId){
     );
   const list = document.getElementById('raceParticipantList');
   list.innerHTML = filtered.length
-    ? filtered.map(p=>`<div class="participant-row"><span class="pn">${escapeHtml(p.name)}${p.note?`<span class="companion-note"> · ${escapeHtml(p.note)}</span>`:''}</span><span class="pe mono">${escapeHtml(eventLabel_(p.event))}</span></div>`).join('')
+    ? filtered.map(p=>`<div class="participant-row"><span class="pn">${escapeHtml(p.name)}${entryTagsHtml_(p)}${p.note?`<span class="companion-note"> · ${escapeHtml(p.note)}</span>`:''}</span><span class="pe mono">${escapeHtml(eventLabel_(p.event))}</span></div>`).join('')
     : `<div class="empty" style="padding:20px;">해당 종목 참가자가 없어요</div>`;
 }
 
