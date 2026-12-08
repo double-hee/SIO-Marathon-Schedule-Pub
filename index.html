@@ -128,6 +128,64 @@
   #photoViewActions button:disabled{opacity:.45; cursor:default;}
   #photoViewActions svg{width:18px; height:18px; flex-shrink:0;}
   #photoViewClose{position:absolute; top:calc(14px + env(safe-area-inset-top)); right:16px; background:none; border:none; color:#fff; font-size:28px; cursor:pointer;}
+  .course-map{height:280px; border-radius:12px; overflow:hidden; isolation:isolate; background:#e8e4dc; margin-bottom:8px;}
+  .course-tabs[hidden]{display:none;}
+  .scrub[hidden]{display:none;}
+  #raceScrubWrap .scrub-bar{margin-left:calc(100% * 40 / 360); margin-right:calc(100% * 40 / 360);}
+  #raceScrubWrap .scrub-step{left:calc(100% * 40 / 360 - 48px);} #raceScrubWrap .scrub-step.plus{left:auto; right:calc(100% * 40 / 360 - 48px);}   /* 버튼은 막대 바깥쪽으로 (막대 끝과 20px) */   /* 막대가 −·+ 가운데 */   /* 대회 상세: 고저차 그래프 가로 축과 맞춤 */
+  #trkScrubWrap .scrub-bar{margin-left:calc(100% * 74 / 600); margin-right:calc(100% * 74 / 600);}
+  #trkScrubWrap .scrub-step{left:calc(100% * 74 / 600 - 48px);} #trkScrubWrap .scrub-step.plus{left:auto; right:calc(100% * 74 / 600 - 48px);}   /* 막대 끝(동그라미)과 −·+ 사이 20px */   /* 구간별 페이스·고저차 그래프와 가로 축을 맞춤 */
+  .leaflet-control .map-move-btn, .map-move-btn{font:700 12px 'Pretendard',sans-serif; color:var(--clay-dark,#A2331F); background:#fff; border:2px solid var(--clay,#C6402C); border-radius:999px; padding:5px 11px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18); white-space:nowrap;}
+  .map-fit-btn{display:flex !important; align-items:center; justify-content:center; color:#1B2A41 !important;}
+  .map-move-btn.on{background:var(--navy,#1B2A41); border-color:var(--navy,#1B2A41); color:#fff;}
+  .course-map.map-moving{box-shadow:0 0 0 2px var(--navy,#1B2A41);}
+  .scrub{margin:2px 0 6px;}
+  .scrub-line{position:relative; display:flow-root;}
+  .scrub-step{position:absolute; top:20px; left:0; transform:translateY(-50%); z-index:2; width:28px; height:28px; padding:0; border-radius:50%; border:1.5px solid var(--navy,#1B2A41); background:#fff; color:var(--navy,#1B2A41); font:700 17px/1 'Pretendard',sans-serif; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;}
+  .scrub-step.plus{left:auto; right:0;}
+  .scrub-step:active{background:var(--navy,#1B2A41); color:#fff;}
+  .scrub-bar{position:relative; height:8px; margin:16px 12px 12px; border-radius:4px; background:#e3ddd3; cursor:pointer; touch-action:none;}
+  .scrub-bar::before{content:""; position:absolute; left:-12px; right:-12px; top:-14px; bottom:-14px;}   /* 손가락으로 잡기 쉽게 누르는 영역을 넓힘 */
+  .scrub-bar:focus-visible{outline:2px solid #1B2A41; outline-offset:6px;}
+  .scrub-fill{position:absolute; left:0; top:0; bottom:0; width:0; border-radius:4px; background:#1B2A41; pointer-events:none;}
+  .scrub-thumb{position:absolute; left:0; top:50%; width:22px; height:22px; border-radius:50%; background:#1B2A41; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); transform:translate(-50%,-50%); pointer-events:none;}
+  .scrub-info{font-size:12.5px; color:#6d675e; font-variant-numeric:tabular-nums; min-height:18px;}
+  .scrub-info b{color:#1B2A41; font-family:'Roboto Mono',monospace;}
+  .elev-svg{touch-action:pan-y; -webkit-user-select:none; user-select:none;}
+  .course-tabs{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 0 8px; padding-bottom:2px;}
+  .course-tabs::-webkit-scrollbar{display:none;}
+  .course-tab{flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; border:1.5px solid #d9d3c9; background:#fff; color:#1B2A41; font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .course-tab i{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  .course-tab small{font-weight:500; font-size:11.5px; color:#8a8378;}
+  .course-tab.on{border-color:#1B2A41; background:#1B2A41; color:#fff;}
+  .course-tab.on small{color:#cfd6e0;}
+  .course-file-btn{position:relative; cursor:pointer; display:inline-flex; align-items:center;}
+  .vh-file{position:absolute; left:0; top:0; width:1px !important; height:1px !important; min-width:0 !important; padding:0 !important; margin:0 !important; border:0 !important; opacity:0; overflow:hidden; clip-path:inset(50%); pointer-events:none;}
+  .course-file-btn{overflow:hidden;}
+  .course-pending{margin:8px 0; padding:10px; border-radius:10px; background:#FFF4E5; border:1.5px solid #F0B45A; font-size:13px; color:#7A4A00;}
+  .course-pend-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; color:#3b352d;}
+  .course-pend-row span{flex:1 1 140px; min-width:0; overflow-wrap:anywhere;}
+  .course-pend-row small{color:#8a8378;}
+  .course-pend-row select{font:inherit; font-size:13px; padding:5px 6px; border-radius:8px; border:1.5px solid #d9d3c9; background:#fff;}
+  :root{--el-grid:#ece7de; --el-muted:#8a8378; --el-fill:rgba(31,138,91,.16); --el-line:#1F8A5B; --el-bg:#fff;}
+  .elev-wrap{margin:4px 0 8px;}
+  .elev-svg{width:100%; height:auto; display:block;}
+  .elev-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:6px;}
+  .elev-stats div{background:#fff; border:1px solid #e6e0d6; border-radius:10px; padding:6px 4px; text-align:center; font-size:11px; color:#8a8378;}
+  .elev-stats b{display:block; font:700 14px 'Roboto Mono',monospace; color:#1B2A41; margin-top:2px;}
+  .elev-stats .up b{color:#1F8A5B;} .elev-stats .dn b{color:#2E6FD0;}
+  .course-row{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; padding:4px 0;}
+  .course-row small{color:#a39d94; font-size:11.5px;}
+  .course-admin{margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #e0d9cd;}
+  .course-up{display:flex; gap:8px; align-items:center; margin:6px 0 4px;}
+  .course-up select{flex:1 1 auto; min-width:0; width:auto !important; max-width:60%; font:inherit; font-size:13px; padding:6px 8px; border-radius:8px; border:1.5px solid #d9d3c9; background:#fff;}
+  .course-up .course-file-btn{flex:0 0 auto; border-radius:999px; padding:6px 14px; white-space:nowrap;}
+  .leaflet-tooltip.map-tip{font-family:'Pretendard',sans-serif; font-weight:700; font-size:12px; padding:2px 6px;}
+  header.top button.share-ic{margin-left:auto; background:none; border:1px solid rgba(255,255,255,0.25); color:#fff; border-radius:8px; width:32px; height:30px; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;}
+  #splash .share-link{display:inline-flex; align-items:center; gap:6px; margin-top:22px; padding:9px 14px; border-radius:20px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:#fff; font-size:13px; font-weight:600; cursor:pointer;}
+  .modal-share{position:absolute; top:16px; right:52px; width:30px; height:30px; padding:0; border-radius:50%; border:1px solid var(--mist,#E4E2DC); background:#fff; color:#6b6660; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2;}
+  .share-toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#1B2A41; color:#fff; padding:9px 16px; border-radius:20px; font-size:13.5px; z-index:9999; opacity:0; transition:opacity .25s; pointer-events:none;}
+  .share-toast.show{opacity:1;}
 </style>
 </head>
 <body>
@@ -138,6 +196,7 @@
       <div class="crew">SIO RUNNING CREW</div>
       <div class="name">대회 현황</div>
     </div>
+    <button class="share-ic" id="shareViewBtn" type="button" aria-label="이 페이지 주소 공유" title="이 페이지 주소 공유"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V3M6.5 6.2 10 2.8l3.5 3.4M5 9.5H4.2A1.2 1.2 0 0 0 3 10.7v5.1A1.2 1.2 0 0 0 4.2 17h11.6a1.2 1.2 0 0 0 1.2-1.2v-5.1a1.2 1.2 0 0 0-1.2-1.2H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </header>
 
   <main>
@@ -183,6 +242,7 @@
 <!-- 대회 상세 (읽기 전용) -->
 <div class="overlay" id="raceOverlay">
   <div class="modal modal-wrap">
+    <button class="modal-share" type="button" aria-label="이 대회 화면 주소 공유" title="이 대회 화면 주소 공유"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V3M6.5 6.2 10 2.8l3.5 3.4M5 9.5H4.2A1.2 1.2 0 0 0 3 10.7v5.1A1.2 1.2 0 0 0 4.2 17h11.6a1.2 1.2 0 0 0 1.2-1.2v-5.1a1.2 1.2 0 0 0-1.2-1.2H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="modal-close" data-close="raceOverlay">✕</button>
     <h2 id="raceTitle">대회명</h2>
     <div class="sub" id="raceSub"></div>
@@ -205,6 +265,21 @@
       <label>사진 <span id="racePhotoCount" style="font-weight:500; color:#a39d94;"></span></label>
       <div class="photo-grid" id="racePhotoGrid"></div>
       <input type="file" id="racePhotoInput" style="display:none;">
+    </div>
+
+    <div class="field" id="raceCourseField" style="display:none;">
+      <label>코스 지도 <span id="raceCourseInfo" style="font-weight:500; color:#a39d94;"></span></label>
+      <div class="course-admin" id="raceCourseAdmin" style="display:none;">
+        <div class="course-up"><select id="raceCourseEvent" aria-label="코스 종목"></select>
+        <label class="small-action-inline btn-info-text course-file-btn" id="raceCourseUploadBtn">코스 파일 올리기<input type="file" id="raceCourseInput" class="vh-file" multiple></label></div>
+        <div class="photo-hint">가민·스트라바·대회 홈페이지의 코스 파일(GPX·KML·TCX)을 올리면, 기록 보기에서 지도 위에 주자 추정 위치가 나와요. 여러 파일을 한 번에 골라도 돼요(안드로이드 파일 선택 화면에서는 첫 파일을 길게 누르면 여러 개를 고를 수 있어요). 종목은 "자동"이면 코스 길이로 골라요(42km→풀, 21km→하프). 같은 종목은 새 파일로 바뀌어요.</div>
+        <div id="raceCoursePending"></div>
+        <div id="raceCourseList"></div>
+      </div>
+      <div class="course-tabs" id="raceCourseTabs" hidden></div>
+      <div class="course-map" id="raceCourseMap" hidden></div>
+      <div class="scrub" id="raceScrubWrap" hidden><div class="scrub-line"><button type="button" class="scrub-step" data-step-for="raceScrub" data-dir="-1" aria-label="이전 주요 지점">−</button><div class="scrub-bar" data-for="raceScrub" role="slider" tabindex="0" aria-label="코스 위 거리" aria-valuemin="0" aria-valuenow="0"><div class="scrub-fill"></div><div class="scrub-thumb"></div></div><button type="button" class="scrub-step plus" data-step-for="raceScrub" data-dir="1" aria-label="다음 주요 지점">+</button></div><input type="range" id="raceScrub" min="0" max="100" step="1" value="0" hidden><div class="scrub-info" id="raceScrubInfo">막대를 좌우로 움직이면 그 거리의 위치가 지도에 나와요</div></div>
+      <div id="raceElev" hidden></div>
     </div>
 
     <div class="field">
@@ -244,6 +319,12 @@ let racesYearFilter = null;
 let racesSearchQuery = '';
 let raceParticipantFilter = 'all';
 
+async function apiPost(action, payload){
+  try{
+    const res = await fetch(CONFIG.GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...payload}) });
+    return await res.json();
+  }catch(err){ console.error(err); return { ok:false, error:'네트워크 오류가 발생했어요' }; }
+}
 async function apiGet(){
   const res = await fetch(CONFIG.GAS_URL);
   return res.json();
@@ -818,6 +899,8 @@ function openRaceModal(raceId){
 
   renderParticipants(raceId);
   open_('raceOverlay');
+  renderRaceCourse_(race);
+  fetchCourses_(race.id).then(()=>{ if(state.activeRace && state.activeRace.id===race.id) renderRaceCourse_(race); }).catch(()=>{});
 }
 
 function renderParticipants(raceId){
@@ -1477,11 +1560,388 @@ async function loadData_(background){
       CLOCK_SIG_ = clockSig_();
       populateRacesYearFilter();
       renderRacesList();
+      applyDeepLink_();
     }
   }catch(err){
     console.error(err);
   }
 }
+
+function isAdmin_(){ return false; }   // 공개 페이지: 보기만
+function renderCoursePending_(){}
+/* ================= 코스 지도 (GPX/KML/TCX → OpenStreetMap) ================= */
+// 대회(·종목)별 코스 경로는 관리자가 올린 파일을 줄여서(최대 2000점) 시트에 저장. 기기에도 기억해 두고 바로 그린다
+const COURSE_MEM_ = new Map();
+function coursesCached_(raceId){
+  if(COURSE_MEM_.has(raceId)) return COURSE_MEM_.get(raceId);
+  try{ const v=JSON.parse(localStorage.getItem('sio-course-'+raceId)||'null'); if(Array.isArray(v)){ COURSE_MEM_.set(raceId,v); return v; } }catch(e){}
+  return null;
+}
+function setCourses_(raceId, list){ COURSE_MEM_.set(raceId, list); try{ localStorage.setItem('sio-course-'+raceId, JSON.stringify(list)); }catch(e){} }
+async function fetchCourses_(raceId){
+  const res = await apiPost('getCourses', {raceId});
+  if(res && res.ok){ setCourses_(raceId, res.courses||[]); return res.courses||[]; }
+  return coursesCached_(raceId) || [];
+}
+function polyEncode_(pts){
+  let out='', pla=0, plo=0;
+  const enc = v => { v = v<0 ? ~(v<<1) : (v<<1); let s=''; while(v>=0x20){ s+=String.fromCharCode((0x20|(v&0x1f))+63); v>>=5; } return s+String.fromCharCode(v+63); };
+  pts.forEach(([la,lo])=>{ const a=Math.round(la*1e5), b=Math.round(lo*1e5); out+=enc(a-pla)+enc(b-plo); pla=a; plo=b; });
+  return out;
+}
+function polyDecode_(str){
+  const pts=[]; let i=0, la=0, lo=0;
+  const dec = () => { let r=0, sh=0, b; do{ b=str.charCodeAt(i++)-63; r|=(b&0x1f)<<sh; sh+=5; }while(b>=0x20 && i<=str.length); return (r&1) ? ~(r>>1) : (r>>1); };
+  while(i<str.length){ la+=dec(); lo+=dec(); pts.push([la/1e5, lo/1e5]); }
+  return pts;
+}
+// 고도(m)는 0.1m 단위 정수의 차이를 좌표와 같은 방식으로 문자열에 담는다
+function eleEncode_(arr){
+  let out='', prev=0;
+  const enc = v => { v = v<0 ? ~(v<<1) : (v<<1); let s=''; while(v>=0x20){ s+=String.fromCharCode((0x20|(v&0x1f))+63); v>>=5; } return s+String.fromCharCode(v+63); };
+  arr.forEach(e=>{ const v=Math.round(e*10); out+=enc(v-prev); prev=v; });
+  return out;
+}
+function eleDecode_(str){
+  const out=[]; let i=0, v=0;
+  while(i<(str||'').length){ let r=0, sh=0, b; do{ b=str.charCodeAt(i++)-63; r|=(b&0x1f)<<sh; sh+=5; }while(b>=0x20 && i<=str.length); v+=(r&1)?~(r>>1):(r>>1); out.push(v/10); }
+  return out;
+}
+// 빈 고도는 앞뒤 값으로 채운다. 고도가 거의 없으면 null
+function fillEle_(pts){
+  const raw=pts.map(p=>p[2]); if(raw.filter(isFinite).length < pts.length*0.6) return null;
+  let last=raw.find(isFinite); return raw.map(e=>isFinite(e)?(last=e):last);
+}
+// 누적 상승·하강: GPS 고도 잡음을 줄이려고 앞뒤 2점씩 평균을 낸 뒤 더한다
+function eleStats_(ele){
+  const sm=ele.map((_,i)=>{ let s=0,n=0; for(let j=Math.max(0,i-2);j<=Math.min(ele.length-1,i+2);j++){ s+=ele[j]; n++; } return s/n; });
+  let up=0, dn=0; for(let i=1;i<sm.length;i++){ const d=sm[i]-sm[i-1]; if(d>0) up+=d; else dn-=d; }
+  return {up:Math.round(up), dn:Math.round(dn), max:Math.round(Math.max(...ele)), min:Math.round(Math.min(...ele))};
+}
+// 거리–고도 그래프 (SVG). marks: [{km, color, label}] → 주자 위치 표시
+function renderElevSvg_(svg, g, marks, opt){
+  opt=opt||{};   // opt.lf/opt.rf: 왼쪽·오른쪽 여백(폭 비율), opt.axisKm: 눈금을 공식 거리로 (기록 보기: 구간별 페이스 그래프와 가로 축을 맞춤)
+  const W=360, H=200, L=opt.lf!=null?W*opt.lf:40, R=opt.rf!=null?W*opt.rf:10, T=14, B=24, ele=g.ele;   // 폰 화면 폭에 맞춘 비율 (글자가 작아지지 않게)
+  if(!ele || !ele.length){ svg.innerHTML=''; return; }
+  const lo=Math.min(...ele), hi=Math.max(...ele), span=Math.max(20, hi-lo), step=span<=40?10:span<=100?20:span<=250?50:100;
+  const y0=Math.floor((lo-span*0.08)/step)*step, y1=Math.ceil((hi+span*0.15)/step)*step, tot=g.total||1;
+  const X=km=>L+(W-L-R)*km/tot, Y=e=>T+(H-T-B)*(1-(e-y0)/(y1-y0));
+  let h='';
+  for(let v=y0; v<=y1+1e-9; v+=step){ const y=Y(v); h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--el-grid)" stroke-width="1"/><text x="${L-6}" y="${y+4}" text-anchor="end" style="font-size:10.5px" fill="var(--el-muted)">${v}m</text>`; }
+  const ax=opt.axisKm||tot, kst = ax>30?10:ax>12?5:ax>6?2:1;
+  for(let k=0; k<=ax+1e-9; k+=kst){ const x=X(k*tot/ax); h+=`<text x="${x}" y="${H-6}" text-anchor="middle" style="font-size:10.5px" fill="var(--el-muted)">${k} km</text>`; }
+  let d=''; g.cum.forEach((c,i)=>{ d+=(i?'L':'M')+X(c).toFixed(1)+','+Y(ele[i]).toFixed(1); });
+  h+=`<path d="${d}L${X(tot).toFixed(1)},${Y(y0)}L${X(0)},${Y(y0)}Z" fill="var(--el-fill)"/><path d="${d}" fill="none" stroke="var(--el-line)" stroke-width="2" stroke-linejoin="round"/>`;
+  // 주자: 세로 점선 + 점 + 이름 (가까우면 이름을 위로 쌓음)
+  const ms=(marks||[]).map(m=>({...m, x:X(Math.max(0,Math.min(tot,m.km)))})).sort((a,b)=>a.x-b.x); const rows=[];
+  ms.forEach(m=>{ const e=eleAtKm_(g,m.km), y=Y(e); let row=0; while(rows[row]!==undefined && m.x-rows[row]<46) row++; rows[row]=m.x;
+    const ly=Math.max(T+10, y-14-row*15);
+    h+=`<line x1="${m.x}" x2="${m.x}" y1="${y}" y2="${Y(y0)}" stroke="${m.color}" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${m.x}" cy="${y}" r="5.5" fill="${m.color}" stroke="#fff" stroke-width="2"/><text x="${Math.min(W-R-2,Math.max(L+2,m.x))}" y="${ly}" text-anchor="${m.x>W-50?'end':m.x<L+30?'start':'middle'}" style="font-size:11px; fill:${m.color}; font-family:Pretendard,sans-serif; font-weight:700" paint-order="stroke" stroke="var(--el-bg)" stroke-width="3">${escapeHtml(m.label)}</text>`; });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=h;
+  svg._ev={X, Y, y0, y1, tot, L, R, W, T};
+  if(svg.dataset.scrub!==undefined && svg.dataset.scrub!=='') drawElevScrub_(svg, g, +svg.dataset.scrub);
+}
+function drawElevScrub_(svg, g, km){
+  const m=svg._ev; if(!m) return; const old=svg.querySelector('.elev-scrub'); if(old) old.remove();
+  const x=m.X(Math.max(0,Math.min(m.tot,km))), y=m.Y(eleAtKm_(g,km));
+  const gEl=document.createElementNS('http://www.w3.org/2000/svg','g'); gEl.setAttribute('class','elev-scrub');
+  gEl.innerHTML=`<line x1="${x}" x2="${x}" y1="${m.T}" y2="${m.Y(m.y0)}" stroke="transparent" stroke-width="28" style="cursor:ew-resize"/><line x1="${x}" x2="${x}" y1="${m.T}" y2="${m.Y(m.y0)}" stroke="#1B2A41" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="#FFD54F" stroke="#1B2A41" stroke-width="2.5"/>`;
+  svg.appendChild(gEl);
+}
+// 거리 막대(지도 아래) ↔ 지도 위 위치 ↔ 고저차 그래프 위치를 함께 움직인다
+const SCRUB_ = {};   // 막대 id → {map(): 지도, course(): 코스}
+function handleScrub_(inp, label){
+  const reg=SCRUB_[inp.id]; if(!reg) return; const c=reg.course(); if(!c) return; const g=courseGeo_(c); if(g.pts.length<2) return;
+  if(label===undefined){ delete inp.dataset.label; label=''; } else if(label) inp.dataset.label=label;   // 끌어서 옮기면 지점 이름은 지움
+  inp.max=String(Math.round(g.total*100)); const km=Math.min(g.total, (+inp.value||0)/100); inp.dataset.active='1';
+  drawScrubBar_(inp.id, g.total ? km/g.total : 0, km);
+  const m=reg.map(); if(m && m.setScrub) m.setScrub(pointAtKm_(g,km), label || km.toFixed(1)+' km');
+  const info=document.getElementById(inp.id+'Info');
+  if(info) info.innerHTML=`${label?`<b class="scrub-pt">${label}</b> · `:''}<b>${km.toFixed(2)} km</b>${g.ele?` · 고도 ${Math.round(eleAtKm_(g,km))} m`:''} · 남은 거리 ${(g.total-km).toFixed(2)} km`;
+  const svg=document.querySelector(`svg[data-scrub-for="${inp.id}"]`); if(svg){ svg.dataset.scrub=String(km); drawElevScrub_(svg, g, km); }
+  if(SCRUB_TOUCH_===inp.id && reg.onMove) reg.onMove(g.total ? km/g.total : 0);
+}
+// − / + 버튼: 주요 지점(5K 단위·하프·도착)으로 차례로 이동. 지점은 종목 거리 기준이고, 코스 파일 길이에 비율로 맞춘다
+function courseRealKm_(c, g){
+  const ev=c.event ? eventDistanceKm_(normalizeEventKey_(c.event)) : 0; if(ev>0) return ev;
+  const std=[42.195,21.0975,10,5]; for(const d of std) if(Math.abs(g.total-d)/d<=0.05) return d;
+  return g.total;
+}
+function scrubPoints_(D){
+  const pts=[{km:0,label:'출발'}];
+  for(let k=5;k<D-0.3;k+=5){ if(D>22 && k>21.0975 && pts[pts.length-1].km<21.0975) pts.push({km:21.0975,label:'하프'}); pts.push({km:k,label:k+'K'}); }
+  if(D>22 && pts[pts.length-1].km<21.0975) pts.push({km:21.0975,label:'하프'});
+  pts.push({km:D,label:'도착'}); return pts;
+}
+function scrubStep_(id, dir){
+  const reg=SCRUB_[id], inp=document.getElementById(id); if(!reg||!inp) return; const c=reg.course(); if(!c) return; const g=courseGeo_(c); if(g.pts.length<2||!g.total) return;
+  const D=courseRealKm_(c,g), k=D/g.total, cur=(inp.dataset.active ? (+inp.value||0)/100 : 0)*k, pts=scrubPoints_(D);
+  const p = dir>0 ? pts.find(q=>q.km>cur+0.02) : [...pts].reverse().find(q=>q.km<cur-0.02); if(!p) return;
+  inp.max=String(Math.round(g.total*100)); inp.value=String(Math.round(p.km/k*100)); handleScrub_(inp, p.label);
+}
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.scrub-step'); if(!b) return; e.preventDefault(); scrubStep_(b.dataset.stepFor, +b.dataset.dir); });
+function drawScrubBar_(id, frac, km){
+  const bar=document.querySelector(`.scrub-bar[data-for="${id}"]`); if(!bar) return; const pct=(Math.max(0,Math.min(1,frac))*100).toFixed(3)+'%';
+  bar.querySelector('.scrub-fill').style.width=pct; bar.querySelector('.scrub-thumb').style.left=pct;
+  bar.setAttribute('aria-valuenow', km!=null ? km.toFixed(2) : '0'); bar.setAttribute('aria-valuetext', km!=null ? km.toFixed(2)+' km' : '0 km');
+}
+// 막대를 누르거나 좌우로 끌면 그 비율의 거리로 (막대 왼쪽 끝 = 0km, 오른쪽 끝 = 도착)
+let SCRUB_DRAG_=null, SCRUB_TOUCH_=null;
+const scrubTouchEnd_=()=>{ if(SCRUB_TOUCH_){ const r=SCRUB_[SCRUB_TOUCH_]; SCRUB_TOUCH_=null; if(r && r.onEnd) r.onEnd(); } };
+const scrubAt_=(bar,clientX)=>{ const inp=document.getElementById(bar.dataset.for); if(!inp) return; const r=bar.getBoundingClientRect();
+  const f=Math.max(0,Math.min(1,(clientX-r.left)/r.width)); inp.value=String(Math.round(f*(+inp.max||0))); handleScrub_(inp); };
+document.addEventListener('pointerdown', e=>{ const bar=e.target.closest && e.target.closest('.scrub-bar'); if(!bar) return; SCRUB_DRAG_=bar; SCRUB_TOUCH_=bar.dataset.for; try{ bar.setPointerCapture(e.pointerId); }catch(_){} scrubAt_(bar,e.clientX); e.preventDefault(); });
+document.addEventListener('pointermove', e=>{ if(SCRUB_DRAG_) scrubAt_(SCRUB_DRAG_,e.clientX); });
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, ()=>{ SCRUB_DRAG_=null; scrubTouchEnd_(); }));
+document.addEventListener('keydown', e=>{ const bar=e.target.closest && e.target.closest('.scrub-bar'); if(!bar) return; const inp=document.getElementById(bar.dataset.for); if(!inp) return;
+  const step={ArrowRight:10, ArrowUp:10, ArrowLeft:-10, ArrowDown:-10, PageUp:100, PageDown:-100}[e.key]; let v=+inp.value||0;
+  if(step) v+=step; else if(e.key==='Home') v=0; else if(e.key==='End') v=+inp.max||0; else return;
+  e.preventDefault(); inp.value=String(Math.max(0,Math.min(+inp.max||0,v))); handleScrub_(inp); });
+function setupScrub_(id, reg){   // 코스가 바뀌거나 다시 그려졌을 때: 막대 범위를 맞추고, 쓰던 중이면 위치를 다시 표시
+  SCRUB_[id]=reg; const inp=document.getElementById(id), wrap=document.getElementById(id+'Wrap'), c=reg.course();
+  if(!inp) return; wrap.hidden=!c; if(!c) return;
+  inp.max=String(Math.round(courseGeo_(c).total*100));
+  if(inp.dataset.active) handleScrub_(inp, inp.dataset.label||'');
+}
+function resetScrub_(id){ const inp=document.getElementById(id); if(!inp) return; inp.value='0'; delete inp.dataset.active; delete inp.dataset.label; drawScrubBar_(id, 0, 0);
+  const info=document.getElementById(id+'Info'); if(info) info.textContent='막대를 좌우로 움직이면 그 거리의 위치가 지도에 나와요'; }
+document.addEventListener('input', e=>{ if(e.target.matches && e.target.matches('.scrub input[type=range]')) handleScrub_(e.target); });
+// 고저차 그래프를 누르거나 좌우로 끌어도 같은 동작
+let ELEV_DRAG_=null;
+const elevPick_=(svg,clientX)=>{ const m=svg._ev, inp=document.getElementById(svg.dataset.scrubFor); if(!m||!inp) return;
+  const r=svg.getBoundingClientRect(), x=(clientX-r.left)/r.width*m.W, km=Math.max(0,Math.min(m.tot,(x-m.L)/(m.W-m.L-m.R)*m.tot));
+  inp.value=String(Math.round(km*100)); handleScrub_(inp); };
+// 세로 선(현재 위치)을 잡았을 때만 끌어서 옮긴다. 그래프 아무 데나 눌러서는 이동하지 않음
+const elevLineX_=svg=>{ const m=svg._ev; if(!m || svg.dataset.scrub===undefined || svg.dataset.scrub==='') return null; const r=svg.getBoundingClientRect(); return r.left + m.X(Math.max(0,Math.min(m.tot,+svg.dataset.scrub)))*r.width/m.W; };
+document.addEventListener('pointerdown', e=>{ const svg=e.target.closest && e.target.closest('svg.elev-svg[data-scrub-for]'); if(!svg) return;
+  const lx=elevLineX_(svg); if(lx==null || Math.abs(e.clientX-lx)>22) return;
+  ELEV_DRAG_=svg; SCRUB_TOUCH_=svg.dataset.scrubFor; try{ svg.setPointerCapture(e.pointerId); }catch(_){} elevPick_(svg,e.clientX); });
+document.addEventListener('pointermove', e=>{ if(ELEV_DRAG_) elevPick_(ELEV_DRAG_,e.clientX); });
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, ()=>{ ELEV_DRAG_=null; scrubTouchEnd_(); }));
+function eleAtKm_(g, km){
+  if(!g.ele) return 0; if(km<=0) return g.ele[0]; if(km>=g.total) return g.ele[g.ele.length-1];
+  let lo=0, hi=g.cum.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(g.cum[m]<=km) lo=m; else hi=m; }
+  const seg=g.cum[hi]-g.cum[lo], f=seg?(km-g.cum[lo])/seg:0; return g.ele[lo]+(g.ele[hi]-g.ele[lo])*f;
+}
+function elevBlockHtml_(id, scrubFor){ return `<div class="elev-wrap"><svg class="elev-svg" id="${id}" ${scrubFor?`data-scrub-for="${scrubFor}"`:''} role="img" aria-label="거리에 따른 고도"></svg><div class="elev-stats" id="${id}Stats"></div></div>`; }
+function renderElevStats_(el, g){
+  if(!g.ele){ el.innerHTML=''; return; } const s=eleStats_(g.ele);
+  el.innerHTML=`<div>총 거리<b>${g.total.toFixed(2)} km</b></div><div class="up">누적 상승<b>${s.up} m</b></div><div class="dn">누적 하강<b>${s.dn} m</b></div><div>최고/최저<b>${s.max}/${s.min} m</b></div>`;
+}
+function haversineKm_(a,b){
+  const R=6371.0088, r=Math.PI/180, dla=(b[0]-a[0])*r, dlo=(b[1]-a[1])*r;
+  const h=Math.sin(dla/2)**2 + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dlo/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+function courseLenKm_(pts){ let s=0; for(let i=1;i<pts.length;i++) s+=haversineKm_(pts[i-1],pts[i]); return s; }
+// GPX(trkpt·rtept) · KML(coordinates) · TCX(Position) · GeoJSON 에서 좌표만 뽑는다
+function parseCourseFile_(text){
+  let pts=[];
+  try{
+    const doc=new DOMParser().parseFromString(text,'application/xml');
+    if(!doc.querySelector('parsererror')){
+      doc.querySelectorAll('trkpt, rtept').forEach(n=>{ const la=+n.getAttribute('lat'), lo=+n.getAttribute('lon'), e=n.querySelector('ele'); if(isFinite(la)&&isFinite(lo)) pts.push([la,lo, e?parseFloat(e.textContent):NaN]); });
+      if(!pts.length) doc.querySelectorAll('coordinates').forEach(n=>n.textContent.trim().split(/\s+/).forEach(s=>{ const [lo,la]=s.split(',').map(Number); const el=s.split(',')[2]; if(isFinite(la)&&isFinite(lo)) pts.push([la,lo, el!==undefined?parseFloat(el):NaN]); }));
+      if(!pts.length) doc.querySelectorAll('Position').forEach(n=>{ const la=+((n.querySelector('LatitudeDegrees')||{}).textContent), lo=+((n.querySelector('LongitudeDegrees')||{}).textContent), al=n.parentNode&&n.parentNode.querySelector('AltitudeMeters'); if(isFinite(la)&&isFinite(lo)) pts.push([la,lo, al?parseFloat(al.textContent):NaN]); });
+    }
+  }catch(e){}
+  if(!pts.length){ try{ const j=JSON.parse(text);
+    const walk=g=>{ if(!g) return; if(g.type==='FeatureCollection') g.features.forEach(f=>walk(f.geometry)); else if(g.type==='Feature') walk(g.geometry);
+      else if(g.type==='LineString') g.coordinates.forEach(c=>pts.push([c[1],c[0],c.length>2?+c[2]:NaN])); else if(g.type==='MultiLineString') g.coordinates.forEach(l=>l.forEach(c=>pts.push([c[1],c[0],c.length>2?+c[2]:NaN]))); };
+    walk(j); }catch(e){} }
+  return pts.filter((p,i)=>Math.abs(p[0])<=90 && Math.abs(p[1])<=180 && (i===0 || p[0]!==pts[i-1][0] || p[1]!==pts[i-1][1]));
+}
+// 모양을 유지하면서 점 수 줄이기 (더글러스-포이커, 최대 maxN점)
+function simplifyCourse_(pts, maxN){
+  if(pts.length<=maxN) return pts;
+  const lat0=pts[0][0]*Math.PI/180, X=p=>p[1]*111.32*Math.cos(lat0), Y=p=>p[0]*110.57;
+  const run = tol => {
+    const keep=new Uint8Array(pts.length); keep[0]=keep[pts.length-1]=1; const st=[[0,pts.length-1]];
+    while(st.length){ const [a,b]=st.pop(); const ax=X(pts[a]), ay=Y(pts[a]), bx=X(pts[b]), by=Y(pts[b]), dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy; let md=0, mi=-1;
+      for(let i=a+1;i<b;i++){ const px=X(pts[i]), py=Y(pts[i]); let tt=L2?((px-ax)*dx+(py-ay)*dy)/L2:0; tt=Math.max(0,Math.min(1,tt)); const ex=ax+tt*dx-px, ey=ay+tt*dy-py, d=ex*ex+ey*ey; if(d>md){ md=d; mi=i; } }
+      if(mi>0 && md>tol*tol){ keep[mi]=1; st.push([a,mi],[mi,b]); } }
+    return pts.filter((_,i)=>keep[i]);
+  };
+  let tol=0.002, out=run(tol);           // 2m부터 시작해 점이 많으면 허용 오차를 늘린다
+  while(out.length>maxN && tol<0.2){ tol*=1.6; out=run(tol); }
+  return out;
+}
+const COURSE_GEO_ = new WeakMap();
+function courseGeo_(c){
+  if(COURSE_GEO_.has(c)) return COURSE_GEO_.get(c);
+  const pts=polyDecode_(c.poly||''), cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+haversineKm_(pts[i-1],pts[i]));
+  const ele=c.ele?eleDecode_(c.ele):null;
+  const g={pts, cum, total:cum[cum.length-1]||0, ele:(ele && ele.length===pts.length)?ele:null}; COURSE_GEO_.set(c,g); return g;
+}
+function pointAtKm_(g, km){
+  if(!g.pts.length) return null; if(km<=0) return g.pts[0]; if(km>=g.total) return g.pts[g.pts.length-1];
+  let lo=0, hi=g.cum.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(g.cum[m]<=km) lo=m; else hi=m; }
+  const seg=g.cum[hi]-g.cum[lo], f=seg?(km-g.cum[lo])/seg:0, a=g.pts[lo], b=g.pts[hi];
+  return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
+}
+let LEAFLET_P_ = null;
+function loadLeaflet_(){
+  if(window.L) return Promise.resolve(window.L);
+  if(LEAFLET_P_) return LEAFLET_P_;
+  LEAFLET_P_ = new Promise((res,rej)=>{
+    const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload=()=>res(window.L); s.onerror=()=>{ LEAFLET_P_=null; rej(new Error('지도를 불러오지 못했어요')); }; document.head.appendChild(s);
+  });
+  return LEAFLET_P_;
+}
+const COURSE_COLORS_ = ['#1B2A41','#C0392B','#2E86C1','#7D3C98'];
+// 같은 대회에 코스가 여러 개면: 거리 긴 순(풀→하프→10K)으로 정렬하고, 색도 이 순서로 고정
+function sortedCourses_(list){ return [...(list||[])].sort((a,b)=>(b.distKm||0)-(a.distKm||0)); }
+function courseColor_(list, c){ return COURSE_COLORS_[Math.max(0,list.indexOf(c))%COURSE_COLORS_.length]; }
+function courseLabel_(c){ return c.event ? eventLabel_(c.event) : '모든 종목'; }
+function courseTabsHtml_(list, selId){
+  if(!list.length) return '';
+  return list.map(c=>`<button type="button" class="course-tab${c.id===selId?' on':''}" data-course="${escapeHtml(c.id)}"><i style="background:${courseColor_(list,c)}"></i>${escapeHtml(courseLabel_(c))}<small>${(c.distKm||0).toFixed(1)}km</small></button>`).join('');
+}
+function makeCourseMap_(el, list, selId){
+  const L=window.L;
+  const map=L.map(el,{scrollWheelZoom:false, zoomControl:false, zoomSnap:0.5, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false});   // 15초마다 주자 표시를 다시 그려서, 확대 애니메이션 중 갱신 오류가 나지 않게 끔
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
+  const base=L.layerGroup().addTo(map), runners=L.layerGroup().addTo(map);
+  const draw = sel => {
+    base.clearLayers(); let selB=null, allB=null;
+    const on = c => list.length===1 || !sel || c.id===sel;
+    [...list.filter(c=>!on(c)), ...list.filter(on)].forEach(c=>{      // 흐린 코스를 먼저, 고른 코스를 위에
+      const g=courseGeo_(c); if(g.pts.length<2) return;
+      const ln=L.polyline(g.pts, on(c) ? {color:courseColor_(list,c), weight:4.5, opacity:.9} : {color:'#8A94A6', weight:3, opacity:.4}).addTo(base);
+      allB=allB?allB.extend(ln.getBounds()):ln.getBounds();
+      if(!on(c)) return;
+      selB=selB?selB.extend(ln.getBounds()):ln.getBounds();
+      L.circleMarker(g.pts[0],{radius:6,color:'#fff',weight:2,fillColor:'#27AE60',fillOpacity:1}).bindTooltip('출발').addTo(base);
+      L.circleMarker(g.pts[g.pts.length-1],{radius:6,color:'#fff',weight:2,fillColor:'#C0392B',fillOpacity:1}).bindTooltip('도착').addTo(base);
+    });
+    return selB||allB;
+  };
+  // 지도 이동: 꺼져 있으면 지도를 만져도 화면이 위아래로 스크롤되고, 켜면 지도를 끌기·확대·축소할 수 있다 (기본: 꺼짐)
+  const zoomCtl=L.control.zoom({position:'topright', zoomInTitle:'확대', zoomOutTitle:'축소'}); let moving=false, moveBtn=null, fitCtl=null;
+  // 오른쪽 위 버튼 (지도 이동 ON/OFF와 상관없이 늘 보임): 확대 · 축소 · 현재 위치를 가운데로 · 코스 전체 보기
+  const navBtn=(d,cls,title,svg,fn)=>{ const a=L.DomUtil.create('a',cls,d); a.href='#'; a.title=title; a.setAttribute('role','button'); a.setAttribute('aria-label',title);
+    a.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'+svg+'</svg>'; L.DomEvent.on(a,'click',e=>{ L.DomEvent.stop(e); fn(); }); };
+  const FitCtl=L.Control.extend({ options:{position:'topright'}, onAdd(){ const d=L.DomUtil.create('div','leaflet-bar map-fit-ctl');
+    navBtn(d,'map-fit-btn map-center-btn','현재 위치를 가운데로','<circle cx="10" cy="10" r="3.2" fill="currentColor"/><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>', ()=>{ if(scrub) map.panTo(scrub.getLatLng(),{animate:false}); });
+    navBtn(d,'map-fit-btn','코스 전체 보기','<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', ()=>fit());
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  fitCtl=new FitCtl(); zoomCtl.addTo(map); fitCtl.addTo(map);
+  const setMove=on=>{ moving=on;
+    ['dragging','touchZoom','doubleClickZoom','boxZoom','keyboard'].forEach(h=>{ if(map[h]) on ? map[h].enable() : map[h].disable(); });
+    el.style.touchAction = on ? 'none' : 'pan-y';
+    el.classList.toggle('map-moving', on);
+    if(moveBtn){ moveBtn.classList.toggle('on', on); moveBtn.setAttribute('aria-pressed', String(on)); moveBtn.textContent = on ? '지도 이동 ON' : '지도 이동 OFF'; }
+  };
+  const MoveCtl=L.Control.extend({ options:{position:'topleft'}, onAdd(){ const b=L.DomUtil.create('button','map-move-btn'); b.type='button';
+    L.DomEvent.disableClickPropagation(b); L.DomEvent.on(b,'click',e=>{ L.DomEvent.stop(e); setMove(!moving); }); moveBtn=b; return b; } });
+  map.addControl(new MoveCtl()); setMove(false);
+  // 꺼진 상태에서 두 손가락으로 벌리거나 오므리면 지도 이동을 자동으로 켜서 바로 확대·축소 (문서 단계에서 먼저 켜야 같은 터치를 지도가 받음)
+  const pinchOn=e=>{ if(dead){ document.removeEventListener('touchstart',pinchOn,true); return; } if(!moving && e.touches && e.touches.length>=2 && el.contains(e.target)) setMove(true); };
+  document.addEventListener('touchstart', pinchOn, {capture:true, passive:true});
+  let scrub=null;
+  // 노란 점과 거리 표시가 지도 밖이나 버튼(지도 이동·확대·축소 등) 밑에 숨지 않게 지도를 옮김
+  const keepVisible=p=>{
+    const tip=scrub && scrub.getTooltip() && scrub.getTooltip().getElement(), tw=(tip ? tip.offsetWidth : 60)+16;
+    map.panInside(p,{paddingTopLeft:[24,24], paddingBottomRight:[tw+8,24], animate:false});
+    const cr=el.getBoundingClientRect(), sz=map.getSize();
+    const rects=[...el.querySelectorAll('.leaflet-control')].map(c=>c.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>({l:r.left-cr.left-6, r:r.right-cr.left+6, t:r.top-cr.top-6, b:r.bottom-cr.top+6}));
+    for(let i=0;i<3;i++){
+      const q=map.latLngToContainerPoint(p), box={l:q.x-10, r:q.x+tw, t:q.y-16, b:q.y+16};
+      const hit=rects.find(r=>box.l<r.r && box.r>r.l && box.t<r.b && box.b>r.t); if(!hit) return;
+      const fits=(dx,dy)=>box.l+dx>=0 && box.r+dx<=sz.x && box.t+dy>=0 && box.b+dy<=sz.y && !rects.some(r=>box.l+dx<r.r && box.r+dx>r.l && box.t+dy<r.b && box.b+dy>r.t);
+      const opts=[[0,hit.b-box.t],[0,hit.t-box.b],[hit.l-box.r,0],[hit.r-box.l,0]].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));   // 점을 옮길 거리(작은 것부터)
+      const mv=opts.find(([dx,dy])=>fits(dx,dy)) || opts[0];
+      map.panBy([-mv[0],-mv[1]],{animate:false});
+    }
+  };
+  const setScrub=(p,label)=>{   // 거리 막대 위치: 노란 점 + 거리 표시, 확대한 상태에서도 화면 밖으로 나가면 따라가게 지도를 옮김
+    if(!p) return;
+    if(!scrub){ scrub=L.circleMarker(p,{radius:6,color:'#1B2A41',weight:2.5,fillColor:'#FFD54F',fillOpacity:1,interactive:false}).bindTooltip(label,{permanent:true,direction:'right',offset:[8,0],className:'map-tip scrub-tip'}).addTo(map); }
+    else { scrub.setLatLng(p); scrub.setTooltipContent(label); }
+    scrub.bringToFront();
+    try{ if(map._loaded) keepVisible(p); }catch(e){}
+  };
+  let fitB=draw(selId), dead=false; map.on('unload',()=>{ dead=true; });
+  if(fitB) map.fitBounds(fitB,{padding:[18,18]}); else map.setView([37.5,127],11);   // 처음부터 위치를 정해 둬야 거리 막대 표시 등이 바로 동작   // 지운 지도에 늦게 도착한 맞추기 요청은 무시
+  const fit=()=>{ if(dead) return; map.invalidateSize(); if(fitB) map.fitBounds(fitB,{padding:[18,18]}); };
+  setTimeout(fit,60); setTimeout(fit,450);
+  if(window.ResizeObserver){ let lastW=0; new ResizeObserver(()=>{ if(dead) return; const w=el.clientWidth, h=el.clientHeight; if(!w||!h) return; const wasZero=!lastW; lastW=w; map.invalidateSize(); if(wasZero) fit(); }).observe(el); }   // 숨겨진 상태에서 만들어졌다가 보이게 되면 크기를 다시 계산
+  return {map, runners, fit, setSel:id=>{ fitB=draw(id); fit(); }, setScrub};
+}
+// 대회 상세: 코스 지도 미리보기 + (관리자) 코스 파일 올리기·지우기
+let RACE_MAP_ = null;
+const RACE_SEL_ = {}; let RACE_SCRUB_RACE_ = null;   // 대회별로 대회 상세에서 고른 코스
+function renderRaceElev_(list, c){
+  const box=document.getElementById('raceElev'), g=c&&courseGeo_(c);
+  if(!c){ box.hidden=true; box.innerHTML=''; return; }
+  box.hidden=false;
+  if(!g.ele){ box.innerHTML='<div class="photo-hint">이 코스 파일에는 고도 정보가 없어서 고저차 그래프를 그릴 수 없어요.</div>'; return; }
+  box.innerHTML=elevBlockHtml_('raceElevSvg','raceScrub');
+  renderElevSvg_(document.getElementById('raceElevSvg'), g, [], {lf:40/360, rf:40/360}); renderElevStats_(document.getElementById('raceElevSvgStats'), g);
+}
+function renderRaceCourse_(race){
+  const list=sortedCourses_(coursesCached_(race.id)), admin=isAdmin_();
+  const field=document.getElementById('raceCourseField');
+  field.style.display = (admin || list.length) ? 'block' : 'none';
+  document.getElementById('raceCourseAdmin').style.display = admin ? 'block' : 'none';
+  document.getElementById('raceCourseInfo').textContent = list.length ? `${list.length}개` : '';
+  document.getElementById('raceCourseList').innerHTML = admin ? list.map(c=>`<div class="course-row"><span>🗺 ${escapeHtml(courseLabel_(c))} · ${(c.distKm||0).toFixed(1)}km${c.name?` <small>${escapeHtml(c.name)}</small>`:''}</span><button type="button" class="small-action-inline btn-danger-text" data-course-del="${escapeHtml(c.id)}">삭제</button></div>`).join('') : '';
+  const sel=document.getElementById('raceCourseEvent');
+  renderCoursePending_(race);
+  const keep=sel.value;
+  sel.innerHTML = '<option value="auto">자동 (길이로 판단)</option>'+getEventOptionsForRace_(race).map(ev=>`<option value="${escapeHtml(ev)}">${escapeHtml(eventLabel_(ev))}</option>`).join('');
+  sel.value = (sel.dataset.chosen===race.id && [...sel.options].some(o=>o.value===keep)) ? keep : 'auto';   // 이 대회에서 직접 고른 게 아니면 '자동'
+  if(!list.some(c=>c.id===RACE_SEL_[race.id])) RACE_SEL_[race.id] = list[0] ? list[0].id : null;
+  const selC=list.find(c=>c.id===RACE_SEL_[race.id])||null;
+  const tabs=document.getElementById('raceCourseTabs'); tabs.innerHTML=courseTabsHtml_(list, RACE_SEL_[race.id]); tabs.hidden=!list.length;
+  const mapEl=document.getElementById('raceCourseMap');
+  if(RACE_MAP_){ RACE_MAP_.map.remove(); RACE_MAP_=null; }
+  mapEl.hidden = !list.length;
+  renderRaceElev_(list, selC);
+  if(RACE_SCRUB_RACE_!==race.id){ resetScrub_('raceScrub'); RACE_SCRUB_RACE_=race.id;   // 다른 대회를 열면 막대 처음으로
+    const ri=document.getElementById('raceScrub'); if(ri){ ri.dataset.active='1'; ri.dataset.label='출발'; } }   // 처음 열면 세로 선을 출발 지점에 두어 바로 잡아 끌 수 있게
+  const raceSel=()=>{ const L2=sortedCourses_(coursesCached_(race.id)); return L2.find(c=>c.id===RACE_SEL_[race.id])||null; };
+  setupScrub_('raceScrub', {map:()=>RACE_MAP_, course:raceSel});
+  if(list.length) loadLeaflet_().then(()=>{ if(state.activeRace && state.activeRace.id===race.id && !RACE_MAP_){
+      try{ RACE_MAP_=makeCourseMap_(mapEl, list, RACE_SEL_[race.id]); }catch(e){ console.error(e); }
+      try{ setupScrub_('raceScrub', {map:()=>RACE_MAP_, course:raceSel}); }catch(e){ console.error(e); } } })
+    .catch(()=>{ mapEl.hidden=true; });   // 지도 라이브러리를 못 불러온 경우에만 숨김
+}
+document.getElementById('raceCourseTabs').addEventListener('click', e=>{
+  const b=e.target.closest('[data-course]'); const race=state.activeRace; if(!b || !race) return;
+  const list=sortedCourses_(coursesCached_(race.id)); RACE_SEL_[race.id]=b.dataset.course;
+  document.querySelectorAll('#raceCourseTabs .course-tab').forEach(x=>x.classList.toggle('on', x.dataset.course===b.dataset.course));
+  if(RACE_MAP_) RACE_MAP_.setSel(b.dataset.course);
+  renderRaceElev_(list, list.find(c=>c.id===b.dataset.course));
+  SCRUB_.raceScrub && setupScrub_('raceScrub', SCRUB_.raceScrub);
+});
+// 코스 길이로 이 대회의 종목 고르기: 종목 거리와 15% 안쪽으로 가장 가까운 것, 없으면 "모든 종목"
+
+// ===== 주소 공유와 바로가기 =====
+// 헤더 아이콘은 이 페이지(대회 전체) 주소, 대회 상세의 아이콘은 그 대회 화면 주소(#race=...)를 공유. 받은 사람이 열면 그 대회 상세가 바로 열림
+const APP_URL_ = location.origin + location.pathname.replace(/index\.html$/,'');
+function shareNotice_(msg){
+  let el=document.getElementById('shareToast'); if(!el){ el=document.createElement('div'); el.id='shareToast'; el.className='share-toast'; document.body.appendChild(el); }
+  el.textContent=msg; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'), 2000);
+}
+async function shareLink_(url, title){
+  const text=`SIO 대회 현황 · ${title}`;
+  if(navigator.share){ try{ await navigator.share({title:text, text, url}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  try{ await navigator.clipboard.writeText(url); shareNotice_('주소를 복사했어요'); }
+  catch(e){ window.prompt('아래 주소를 복사하세요', url); }
+}
+document.getElementById('shareViewBtn').addEventListener('click', ()=>shareLink_(APP_URL_, '대회 전체'));
+document.querySelector('#raceOverlay .modal-share').addEventListener('click', ()=>{ const r=state.activeRace; if(r) shareLink_(APP_URL_+'#race='+encodeURIComponent(r.id), `${r.raceName} 대회 정보`); });
+let PENDING_LINK_ = location.hash.length>1 ? location.hash.slice(1) : '';
+function applyDeepLink_(){
+  const h=PENDING_LINK_; if(!h) return; PENDING_LINK_='';
+  try{ history.replaceState(history.state, '', location.pathname+location.search); }catch(e){}
+  const race=new URLSearchParams(h).get('race')||new URLSearchParams(h).get('track');
+  if(race && state.races.some(r=>r.id===race)) openRaceModal(race);
+}
+window.addEventListener('hashchange', ()=>{ if(location.hash.length>1){ PENDING_LINK_=location.hash.slice(1); if(state.races.length) applyDeepLink_(); } });
 
 // 페이지를 켜 둔 채 날짜가 바뀌거나(자정) 신청 시작·마감 시각이 지나면 D-day·신청 상태를 다시 그림
 function clockSig_(){
@@ -1508,6 +1968,7 @@ window.addEventListener('focus', clockCheck_);
     populateRacesYearFilter();
     renderRacesList();
     document.getElementById('loadingScreen').style.display = 'none';
+    applyDeepLink_();
     loadData_(true); // 최신 데이터로 백그라운드 갱신
   }else{
     await loadData_(false);
