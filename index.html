@@ -239,7 +239,7 @@ const CONFIG = {
 };
 const EVENT_CLASS = { '10K':'k10', 'HALF':'half', 'FULL':'full' };
 
-let state = { races: [], entries: [], user: '', activeRace: null };
+let state = { races: [], entries: [], inactiveMembers: [], user: '', activeRace: null };
 let racesYearFilter = null;
 let racesSearchQuery = '';
 let raceParticipantFilter = 'all';
@@ -451,7 +451,7 @@ document.querySelectorAll('[data-close]').forEach(b=>{
 function populateRacesYearFilter(){
   const sel = document.getElementById('racesYearFilter');
   const currentYear = new Date().getFullYear();
-  if(racesYearFilter === null) racesYearFilter = String(currentYear);
+  if(racesYearFilter === null) racesYearFilter = 'all'; // 기본값: 전체 연도
   const years = new Set(
     state.races.map(r=>{ const d = new Date(r.raceDate); return isNaN(d) ? null : d.getFullYear(); }).filter(Boolean)
   );
@@ -671,20 +671,24 @@ function searchMatch_(hay, query){
 function entryTagsHtml_(p){
   let h = '';
   if(p.solo) h += '<span class="tag tag-solo">개별</span>';
-  if(p.proxy) h += `<span class="tag tag-proxy">${escapeHtml(p.proxy)} 대참</span>`;
+  if(p.proxy) h += hideOwner_(p) ? '<span class="tag tag-proxy">대참</span>' : `<span class="tag tag-proxy">${escapeHtml(p.proxy)} 대참</span>`;
   else if(p.transfer==='open') h += '<span class="tag tag-open">양도중</span>';
   return h;
 }
-function entryNameHtml_(p){ return escapeHtml(p.name) + entryTagsHtml_(p); }
+// 비활성(탈퇴) 회원은 목록에서 숨김. 명의자가 비활성인 대참은 명의자 이름 대신 뛰는 사람(대참자) 이름을 보여줌
+function isInactiveMember_(n){ return !!n && (state.inactiveMembers||[]).includes(n); }
+function visibleEntry_(e){ return !isInactiveMember_(e.proxy || e.name); }
+function hideOwner_(p){ return !!(p && p.proxy && isInactiveMember_(p.name)); }
+function entryNameHtml_(p){ return escapeHtml(hideOwner_(p) ? p.proxy : p.name) + entryTagsHtml_(p); }
 
 function raceSearchText_(r){
-  const raceEntries = state.entries.filter(e=>e.raceId===r.id);
+  const raceEntries = state.entries.filter(e=>e.raceId===r.id && visibleEntry_(e));
   const events = getEventOptionsForRace_(r).map(ev=>eventLabel_(ev));
   const parts = [
     r.raceName, r.place, r.memo, r.applyType, r.time,
     fmtDate(r.raceDate), String(r.raceDate||''),
     ...events,
-    ...raceEntries.map(e=>`${e.name} ${e.note||''} ${eventLabel_(e.event)} ${e.solo?'개별':''} ${e.proxy?e.proxy+' 대참 대신':''} ${(!e.proxy&&e.transfer==='open')?'양도중 양도':''}`)
+    ...raceEntries.map(e=>`${hideOwner_(e)?'':e.name} ${e.note||''} ${eventLabel_(e.event)} ${e.solo?'개별':''} ${e.proxy?e.proxy+' 대참 대신':''} ${(!e.proxy&&e.transfer==='open')?'양도중 양도':''}`)
   ];
   return parts.filter(Boolean).join(' ').toLowerCase();
 }
@@ -718,7 +722,7 @@ function renderRacesList(){
   const nextRaceId = races.find(r=>{ const diff = daysUntil_(r.raceDate); return diff!==null && diff>=0; })?.id;
 
   container.innerHTML = races.map(r=>{
-    const raceEntries = state.entries.filter(e=>e.raceId===r.id);
+    const raceEntries = state.entries.filter(e=>e.raceId===r.id && visibleEntry_(e));
     const count = raceEntries.length;
     const eventsForRace = sortEvents_([...new Set(raceEntries.map(e=>normalizeEventKey_(e.event)))]);
     const pillsHtml = eventsForRace.length
@@ -817,7 +821,7 @@ function openRaceModal(raceId){
 }
 
 function renderParticipants(raceId){
-  const parts = state.entries.filter(e=>e.raceId===raceId);
+  const parts = state.entries.filter(e=>e.raceId===raceId && visibleEntry_(e));
   const counts = {};
   parts.forEach(p=>{ const key = normalizeEventKey_(p.event); counts[key] = (counts[key]||0)+1; });
   const events = sortEvents_(Object.keys(counts));
@@ -840,7 +844,7 @@ function renderParticipants(raceId){
     );
   const list = document.getElementById('raceParticipantList');
   list.innerHTML = filtered.length
-    ? filtered.map(p=>`<div class="participant-row"><span class="pn">${escapeHtml(p.name)}${entryTagsHtml_(p)}${p.note?`<span class="companion-note"> · ${escapeHtml(p.note)}</span>`:''}</span><span class="pe mono">${escapeHtml(eventLabel_(p.event))}</span></div>`).join('')
+    ? filtered.map(p=>`<div class="participant-row"><span class="pn">${entryNameHtml_(p)}${p.note?`<span class="companion-note"> · ${escapeHtml(p.note)}</span>`:''}</span><span class="pe mono">${escapeHtml(eventLabel_(p.event))}</span></div>`).join('')
     : `<div class="empty" style="padding:20px;">해당 종목 참가자가 없어요</div>`;
 }
 
@@ -1452,12 +1456,13 @@ function loadPublicCache_(){
     const cached = JSON.parse(raw);
     state.races = cached.races || [];
     state.entries = cached.entries || [];
+    state.inactiveMembers = cached.inactiveMembers || [];
     return true;
   }catch(e){ return false; }
 }
 function savePublicCache_(){
   try{
-    localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ races: state.races, entries: state.entries }));
+    localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ races: state.races, entries: state.entries, inactiveMembers: state.inactiveMembers }));
   }catch(e){}
 }
 
@@ -1467,7 +1472,9 @@ async function loadData_(background){
     if(data.ok){
       state.races = data.races || [];
       state.entries = data.entries || [];
+      state.inactiveMembers = data.inactiveMembers || [];
       savePublicCache_();
+      CLOCK_SIG_ = clockSig_();
       populateRacesYearFilter();
       renderRacesList();
     }
@@ -1475,6 +1482,25 @@ async function loadData_(background){
     console.error(err);
   }
 }
+
+// 페이지를 켜 둔 채 날짜가 바뀌거나(자정) 신청 시작·마감 시각이 지나면 D-day·신청 상태를 다시 그림
+function clockSig_(){
+  const n=new Date(), parts=[`${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`];
+  (state.races||[]).forEach(r=>{ const sc=r && r.eventSchedules; if(sc && typeof sc==='object') Object.keys(sc).forEach(k=>parts.push(computeApplyStatus_(sc[k])||'')); });
+  return parts.join('|');
+}
+let CLOCK_SIG_=null;
+function clockCheck_(){
+  try{
+    if(document.hidden) return;
+    const sig=clockSig_(); if(CLOCK_SIG_===null){ CLOCK_SIG_=sig; return; }
+    if(sig!==CLOCK_SIG_){ CLOCK_SIG_=sig; renderRacesList(); }
+  }catch(e){}
+}
+setInterval(clockCheck_, 30000);
+document.addEventListener('visibilitychange', clockCheck_);
+window.addEventListener('pageshow', clockCheck_);
+window.addEventListener('focus', clockCheck_);
 
 (async function init(){
   const hadCache = loadPublicCache_();
