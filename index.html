@@ -66,6 +66,24 @@
   .apply-status-row{display:flex; align-items:center; gap:8px; padding:6px 0; font-size:13.5px; border-bottom:1px solid var(--mist);}
   .apply-status-row:last-child{border-bottom:none;}
   .apply-status-note{color:#8a8680; font-size:12px;}
+  .apply-period-row .ap-line{display:flex; align-items:center; gap:7px; width:100%; min-width:0;}
+  .apply-period-row .ap-text{flex:1; min-width:0;}
+  .apply-period-row .ap-right{margin-left:auto; display:inline-flex; align-items:center; gap:6px; flex-shrink:0;}
+  .apply-period-row .ap-dd{font-family:'Roboto Mono',monospace; font-weight:700; font-size:11.5px; color:var(--clay);}
+  .apply-period-row.apply-period-multi{align-items:stretch;}
+  .apply-info{display:flex; flex-direction:column;}
+  .apply-info .ai-row{display:flex; gap:10px; padding:8px 0; border-bottom:1px solid var(--mist); font-size:14px; line-height:1.5;}
+  .apply-info .ai-row:last-child{border-bottom:none;}
+  .apply-info .k{flex-shrink:0; width:42px; color:#8a8680; font-size:13px; padding-top:1px;}
+  .apply-info .v{flex:1; min-width:0;}
+  .apply-info .v a{color:#1B5FA8; font-weight:700; text-decoration:none; word-break:break-all;}
+  .apply-info .ai-per{padding:2px 0;}
+  .apply-info .ai-per + .ai-per{margin-top:6px;}
+  .apply-info .ai-per .l1{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .apply-info .ai-per .l2{color:var(--ink); font-size:13.5px; margin-top:2px;}
+  .apply-info .ai-per + .ai-per{padding-top:8px; border-top:1px dashed var(--mist);}
+  .apply-info .ai-dd{color:#A2331F; font-size:12.5px; font-weight:700;}
+  .apply-info .ai-note{color:#8a8680; font-size:12.5px; margin-top:2px;}
   .event-participant-list{margin-top:8px; padding-top:8px; border-top:1px dashed var(--mist);}
   .event-participant-row{display:flex; gap:8px; padding:3px 0; font-size:12px; line-height:1.5;}
   .event-participant-label{flex-shrink:0; width:42px; font-family:'Roboto Mono',monospace; font-weight:700; color:var(--clay);}
@@ -283,7 +301,7 @@
     </div>
 
     <div class="field">
-      <label>종목별 신청현황</label>
+      <label>신청 정보</label>
       <div id="applyStatusEditor"></div>
     </div>
 
@@ -358,6 +376,21 @@ function fmtShortDate_(d){
   if(isNaN(dt)) return '';
   return `${dt.getMonth()+1}/${dt.getDate()}`;
 }
+// 카드 한 줄: 왼쪽 신청 방식·기간, 오른쪽 신청 태그·D-day
+function applyRowParts_(s, status){
+  if(!s) return null;
+  const st = (d,tm)=>`${fmtShortDate_(d)}${tm?` ${tm}`:''}`;
+  if(status==='신청예정' && s.start) return {text:`${st(s.start,s.startTime)} 시작${s.end?` ~ ${st(s.end,s.endTime)}`:''}`, dday:ddayLabel_(s.start)};
+  if(s.end) return {text:`${s.start?st(s.start,s.startTime)+' ~ ':''}${st(s.end,s.endTime)} 마감`, dday:ddayLabel_(s.end)};
+  if(s.start) return {text:`${st(s.start,s.startTime)} 시작`, dday:''};
+  return null;
+}
+function applyRowHtml_(s, race, label){
+  const applyType=(race&&race.applyType)||'', status=computeApplyStatus_(s), p=applyRowParts_(s,status), tag=applyTagStatus_(s,applyType);
+  if(!p && !tag) return '';
+  const left=[applyType, p&&p.text].filter(Boolean).join(' · ');
+  return `<div class="ap-line">${label?`<span class="apply-period-item">${escapeHtml(label)}</span>`:''}<span class="ap-text">${escapeHtml(left)}</span><span class="ap-right">${statusTagHtml_(tag)}${p&&p.dday?`<span class="ap-dd">${escapeHtml(p.dday)}</span>`:''}</span></div>`;
+}
 function formatOneSchedule_(s, status, applyType){
   if(!s) return '';
   const parts = [];
@@ -376,6 +409,7 @@ function formatOneSchedule_(s, status, applyType){
   }
   return parts.join(' · ');
 }
+
 function combineDateTime_(dateStr, timeStr, endOfDay){
   if(!dateStr) return null;
   const t = timeStr || (endOfDay ? '23:59' : '00:00');
@@ -384,8 +418,8 @@ function combineDateTime_(dateStr, timeStr, endOfDay){
 }
 function computeApplyStatus_(s){
   if(!s) return null;
-  if(s.status) return s.status; // 관리자가 직접 지정했거나 AI 조회로 채운 값이 있으면 그걸 우선 사용
-  if(!s.start && !s.end) return null;
+  // 신청 상태는 날짜로 자동 계산 (예전에 저장된 상태값은 날짜가 없을 때만 씀)
+  if(!s.start && !s.end) return s.status || null;
   const now = new Date();
   const startDt = combineDateTime_(s.start, s.startTime, false);
   const endDt = combineDateTime_(s.end, s.endTime, true);
@@ -393,21 +427,35 @@ function computeApplyStatus_(s){
   if(endDt && now > endDt) return '마감';
   return '신청중';
 }
+
 function statusTagClass_(status){
   if(status==='신청중') return 'open';
   if(status==='마감') return 'closed';
   if(status==='신청예정') return 'upcoming';
   return 'unknown';
 }
+// 화면에 붙이는 태그: 신청예정은 신청 시각 전까지.
+// 신청중은 선착순이면 신청 시작 시각부터 그날(자정)까지만, 추첨이면 신청 기간 내내. 마감은 표시하지 않음
+function applyTagStatus_(s, applyType){
+  const st=computeApplyStatus_(s);
+  if(st==='마감') return null;
+  if(st==='신청중' && applyType!=='추첨' && s && s.start){
+    const startDay=combineDateTime_(s.start, '', false);
+    if(startDay && new Date() >= new Date(startDay.getTime()+864e5)) return null;
+  }
+  return st;
+}
 function statusTagHtml_(status){
   return status ? `<span class="apply-status-tag ${statusTagClass_(status)}">${escapeHtml(status)}</span>` : '';
 }
+
 function renderApplyPeriodHtml_(race, eventsForRace){
   const sched = (race.eventSchedules && typeof race.eventSchedules==='object') ? race.eventSchedules : {};
   const applyType = race.applyType || '';
   const withData = eventsForRace.filter(ev=>sched[ev] && (sched[ev].start||sched[ev].end));
   if(!withData.length) return '';
 
+  // 마감인 종목은 카드에 표시하지 않음 - 신청중/신청예정만 보여줌
   const openData = withData.filter(ev=>computeApplyStatus_(sched[ev])!=='마감');
   if(!openData.length) return '';
 
@@ -417,20 +465,13 @@ function renderApplyPeriodHtml_(race, eventsForRace){
     return s.start===first.start && s.startTime===first.startTime && s.end===first.end && s.endTime===first.endTime;
   });
   if(allSame){
-    const status = computeApplyStatus_(first);
-    const text = formatOneSchedule_(first, status, applyType);
-    if(!text && !status) return '';
-    return `<div class="apply-period-row">${statusTagHtml_(status)}${text?`<span>${escapeHtml(text)}</span>`:''}</div>`;
+    const h = applyRowHtml_(first, race, '');
+    return h ? `<div class="apply-period-row">${h}</div>` : '';
   }
-  const items = openData.map(ev=>{
-    const s = sched[ev];
-    const status = computeApplyStatus_(s);
-    const text = formatOneSchedule_(s, status, applyType);
-    if(!text && !status) return '';
-    return `<div class="apply-period-item-row">${statusTagHtml_(status)}<span class="apply-period-item">${escapeHtml(eventLabel_(ev))}</span>${text?`<span>${escapeHtml(text)}</span>`:''}</div>`;
-  }).filter(Boolean);
+  const items = openData.map(ev=>applyRowHtml_(sched[ev], race, eventLabel_(ev))).filter(Boolean);
   return items.length ? `<div class="apply-period-row apply-period-multi">${items.join('')}</div>` : '';
 }
+
 function eventLabel_(ev){
   if(!ev) return '기타';
   const m = ev.match(/기타\s*\((\d+(\.\d+)?)\s*km\)/i);
@@ -851,24 +892,36 @@ function getEventOptionsForRace_(race){
   return ['10K','HALF','FULL'];
 }
 
-function renderApplyStatusEditor_(race){
+// 종목별 신청현황: 기본은 모두에게 읽기 전용으로 표시, 관리자는 "편집" 버튼을 눌러야 입력 폼으로 전환됨
+function renderApplyStatusEditor_(race, editorElId){
+  editorElId = editorElId || 'applyStatusEditor';
   const sched = (race.eventSchedules && typeof race.eventSchedules==='object') ? race.eventSchedules : {};
-  const applyType = race.applyType || '';
   const events = getEventOptionsForRace_(race);
-  const el = document.getElementById('applyStatusEditor');
-  const rows = events.map(ev=>{
-    const s = sched[ev] || {};
-    const status = computeApplyStatus_(s);
-    const text = formatOneSchedule_(s, status, applyType);
-    if(!status && !text) return '';
-    return `<div class="apply-status-row">
-      ${statusTagHtml_(status)}
-      <span>${escapeHtml(eventLabel_(ev))}</span>
-      ${text?`<span class="apply-status-note">${escapeHtml(text)}</span>`:''}
-    </div>`;
-  }).filter(Boolean);
-  el.innerHTML = rows.length ? rows.join('') : `<div class="apply-status-note">등록된 신청현황 정보가 없어요</div>`;
+  const el = document.getElementById(editorElId);
+  const WD=['일','월','화','수','목','금','토'];
+  const fd=(d,tm)=>{ if(!d) return ''; const x=new Date(`${d}T00:00:00`); return isNaN(x) ? d : `${x.getMonth()+1}/${x.getDate()}(${WD[x.getDay()]})${tm?' '+tm:''}`; };
+  // 기간이 같은 종목은 한 줄로 묶음
+  const groups=[];
+  events.forEach(ev=>{
+    const s=sched[ev]||{}; if(!s.start && !s.end && !s.status) return;
+    const key=[s.start,s.startTime,s.end,s.endTime,s.status,s.note].join('|');
+    const g=groups.find(x=>x.key===key); if(g) g.events.push(ev); else groups.push({key, s, events:[ev]});
+  });
+  const period = groups.map(g=>{
+    const s=g.s, st=computeApplyStatus_(s), tag=applyTagStatus_(s, race.applyType);
+    const range = (s.start||s.end) ? `${fd(s.start,s.startTime)}${s.end?` ~ ${fd(s.end,s.endTime)}`:' 시작'}` : '';
+    const dd = st==='신청예정' && s.start ? ddayLabel_(s.start) : (st==='신청중' && s.end ? `마감 ${ddayLabel_(s.end)}` : '');
+    return `<div class="ai-per"><div class="l1"><b>${escapeHtml(g.events.map(eventLabel_).join('·'))}</b>${statusTagHtml_(tag)}${dd?`<span class="ai-dd">${escapeHtml(dd)}</span>`:''}</div>${range?`<div class="l2">${escapeHtml(range)}</div>`:''}${s.note?`<div class="ai-note">${escapeHtml(s.note)}</div>`:''}</div>`;
+  }).join('');
+  const url=raceSiteUrl_(race);
+  const host=u=>{ try{ const x=new URL(u); return (x.hostname.replace(/^www\./,'')+(x.pathname.length>1?x.pathname:'')).slice(0,40)+((x.hostname+x.pathname).length>44?'…':''); }catch(e){ return u; } };
+  const rows=[];
+  if(race.applyType) rows.push(`<div class="ai-row"><span class="k">방식</span><span class="v">${escapeHtml(race.applyType)}</span></div>`);
+  if(period) rows.push(`<div class="ai-row"><span class="k">기간</span><span class="v">${period}</span></div>`);
+  if(url) rows.push(`<div class="ai-row"><span class="k">사이트</span><span class="v"><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(host(url))} ↗</a></span></div>`);
+  el.innerHTML = rows.length ? `<div class="apply-info">${rows.join('')}</div>` : `<div class="apply-status-note">등록된 신청 정보가 없어요</div>`;
 }
+function raceSiteUrl_(r){ const m=String((r&&(r.applyUrl||r.link))||'').match(/https?:\/\/[^\s<>"']+/); return m ? m[0].replace(/[),.]+$/,'') : ''; }
 
 function openRaceModal(raceId){
   const race = state.races.find(r=>r.id===raceId);
